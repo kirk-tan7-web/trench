@@ -31,7 +31,7 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- storage ----------
 const KEY='trench-v1';
-const fresh=()=>({daily:{},streak:0,best:0,last:'',tiers:[0,0,0,0,0,0],dives:0,pts:0,qs:0,top:0,finds:[],packs:{},seen:{},learned:{},run:null,rating:1000,buddy:0,study:{packs:{},box:{},run:null,log:[]},set:{stime:'90',sound:true,time:25,names:'',bots:3,lives:2,max:3,turn:8,life:600,topic:'all',len:'7'}});
+const fresh=()=>({daily:{},streak:0,best:0,last:'',tiers:[0,0,0,0,0,0],dives:0,pts:0,qs:0,top:0,finds:[],packs:{},seen:{},learned:{},run:null,rating:1000,buddy:0,study:{packs:{},box:{},run:null,log:[]},focus:{run:null,log:[],found:{}},league:{name:'',rounds:{}},set:{stime:'90',sound:true,time:25,names:'',bots:3,lives:2,max:3,turn:8,life:600,topic:'all',len:'7'}});
 let S=fresh();
 const merge=o=>{const f=fresh();const out=Object.assign(f,o);out.set=Object.assign(fresh().set,o.set);return out};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.daily)S=merge(o)}catch(e){}
@@ -146,9 +146,11 @@ function size(){vw=innerWidth;vh=innerHeight;PX=vw>820?4:3;W=Math.ceil(vw/PX);H=
 addEventListener('resize',size);if(window.visualViewport)visualViewport.addEventListener('resize',vv);size();
 const put=(k,x,y,flip,rot=0,sx=1,sy=1,a=1)=>{const m=IMG[k];if(!m.width)return;cx.save();cx.globalAlpha=a;cx.translate(Math.round(x),Math.round(y));if(rot)cx.rotate(rot);cx.scale(flip?-sx:sx,sy);cx.drawImage(m,-Math.round(m.width/2),-Math.round(m.height/2));cx.restore()};
 // the 3D scene (scene3d.js): work out where the submarine sits on this screen, then draw
+let slow=false,mid=false,drawn=0;
 function deepFrame(t,dt){
+ if(slow&&t-drawn<.042)return requestAnimationFrame(frame);if(slow)dt=Math.min(.1,t-drawn);drawn=t;
  const seen=seenH(),kb=seen<vh-120,up=!!$('#stage.up'),small=side&&vw<1000,wide=vw>1000;
- const sx=vw*(wide?.13:small?.8:sky?.34:.36),sy=small?Math.max(96,vh*.11):kb?seen-58:vh*(sky?lift*.86:lift),px=small?84:wide?(sky?170:138):Math.min(170,vw*(sky?.36:.29));
+ const sx=vw*(mid?.5:wide?.13:small?.8:sky?.34:.36),sy=small?Math.max(96,vh*.11):kb?seen-58:vh*(sky?lift*.86:lift),px=small?84:wide?(sky?170:138):Math.min(170,vw*(sky?.36:.29));
  let mv=[0,0,0,1,1],ap=0;if(act){const p=(performance.now()/1000-act.t)/MOVES[act.n][0];if(p>=1)act=null;else{ap=Math.max(0,p);mv=tween(ap,MOVES[act.n][1]);if(act.n==='loop'||act.n==='punch')mv[2]=act.n==='loop'?0:mv[2]}}
  let puff=null;if(P&&!P.pause){const e=$('#pf');if(e){const b=e.getBoundingClientRect(),k=Math.min(1,P.age/24000);puff={x:b.left+b.width/2,y:b.top+b.height/2,r:Math.min(b.height,vw)*(.2+.2*k),k}}}
  DEEP.frame({flip:small,t,dt,at:depth+off,calm,sx,sy,px,vw,vh,sky,show,mv,act:act&&act.n,ap,buddy:S.buddy,dive:!!fall,tier:fall?fall.tier:0,puff});
@@ -213,7 +215,7 @@ const letters=s=>[...s].map((c,i)=>`<span style="animation-delay:${-i*.42}s">${c
 let cranking=0;
 const crank=(el,to,ms=900)=>{const from=+(el.dataset.v||0),t0=performance.now();el.dataset.v=to;cancelAnimationFrame(cranking);let n=-1;
  const go=()=>{if(!el.isConnected)return;const p=calm?1:Math.min(1,(performance.now()-t0)/ms),s=Math.floor(p*9);el.textContent=fmt(Math.round((from+(to-from)*p*p)/10)*10)+'m';if(s!==n&&to!==from){n=s;fx(el,'crank');beep(190-s*9,.03,'square',.03)}if(p<1)cranking=requestAnimationFrame(go)};go()};
-const page=(html,o={})=>{stop();P=null;show=o.sub!==false;if(sky&&!o.sky&&DEEP)DEEP.splash();fall=null;lift=o.lift||.62;goal=o.depth??0;sky=!!o.sky;side=!!o.side;labels=!!o.labels;ui.innerHTML=html;ui.scrollTop=0;const h=ui.querySelector('h1,h2');if(h&&o.focus!==false){h.tabIndex=-1;h.style.outline='none';h.focus({preventScroll:true})}};
+const page=(html,o={})=>{stop();P=null;show=o.sub!==false;if(sky&&!o.sky&&DEEP)DEEP.splash();fall=null;lift=o.lift||.62;slow=!!o.slow;mid=!!o.mid;goal=o.depth??0;sky=!!o.sky;side=!!o.side;labels=!!o.labels;ui.innerHTML=html;ui.scrollTop=0;const h=ui.querySelector('h1,h2');if(h&&o.focus!==false){h.tabIndex=-1;h.style.outline='none';h.focus({preventScroll:true})}};
 const head=(t,s='')=>`<div class="on"><button class="ghost" data-a="home">‹ Surface</button><h2>${t}</h2>${s?`<p class="soft" style="margin-top:6px">${s}</p>`:''}</div>`;
 const live=s=>{$('#live').textContent=s};
 
@@ -223,8 +225,8 @@ function home(){
  <div class="card" style="display:grid;gap:12px"><div class="bar"><div><h3>Daily dive</h3><span class="soft">${nice(n)}</span></div><span class="soft" style="text-align:right">${st?`${st}-day streak`:'No streak yet'}</span></div>
  ${d?`<div class="bar"><div class="num" style="font-size:46px;color:var(--cy)">${fmt(d.s*10)}m</div><button data-a="day" data-v="${n}">See results</button></div>`:`<button class="go big" data-a="daily">▼ ${r&&r.mode==='daily'&&r.day===n?`Resume at ${r.i+1}`:'Dive in'} ▼</button>`}
  ${r&&!(r.mode==='daily')?`<button class="quiet" data-a="resume">Resume ${esc(r.title)} (question ${r.i+1})</button>`:''}</div>
- <button class="stud" data-a="study">${spr('b3')}<span><b>Study</b><span>Timed quizzes that bring back what you missed</span></span></button>
- <div class="menu">${[['unlimited','Unlimited','Any topic, no limit','t2'],['party','Puffer party','Pass it before it pops','puff'],['packs','Packs',`${Object.keys(PACKS).length} topics with goals`,'t3'],['archive','Archive','Past daily dives','b2'],['challenge','Challenge','Same seven, by code','t4'],['mine','My dives','Stats and buddies','t5']].map(([a,b,c,k])=>`<button data-a="${a}">${spr(k)}<span><b>${b}</b><span>${c}</span></span></button>`).join('')}</div>
+ <div class="trio">${[['focus','Focus dive','Sink while you work','sub'],['study','Study','Quizzes that repeat your misses','b3'],['league','League','Weekly round with friends','b4']].map(([a,b,c,k])=>`<button class="tile h-${a}" data-a="${a}">${spr(k)}<span><b>${b}</b><span>${c}</span></span></button>`).join('')}</div>
+ <h3 class="on sec">More dives</h3><div class="menu">${[['unlimited','Unlimited','Any topic, no limit','t2'],['party','Puffer party','Pass it before it pops','puff'],['packs','Packs',`${Object.keys(PACKS).length} topics with goals`,'t3'],['archive','Archive','Past daily dives','b2'],['challenge','Challenge','Same seven, by code','t4'],['mine','My dives','Stats and buddies','t5']].map(([a,b,c,k])=>`<button class="h-${a}" data-a="${a}">${spr(k)}<span><b>${b}</b><span>${c}</span></span></button>`).join('')}</div>
  <div class="links on"><button class="ghost" data-a="how">How to play</button><button class="ghost" data-a="settings">Settings</button></div></div>`,{lift:.4,focus:false,sky:true});
 }
 const streak=()=>{const n=today();return S.last!==''&&(S.last===n||S.last===n-1)?S.streak:0};
@@ -446,5 +448,5 @@ window.claude?.hot?.snapshot?.(()=>({}));
 if('serviceWorker' in navigator&&isSecureContext&&location.protocol.startsWith('http')&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 home();requestAnimationFrame(frame);
 window.TRENCH={check,board,daily,seeded,packQs,dayNo,get S(){return S},get G(){return G},get P(){return P},
- X:{A,ui,rig,page,head,opts,esc,fmt,norm,dist,pick,shuf,fx,burst,beep,chime,move,crank,drop,stop,copy,save,home,live,calm,DEEP,spr,DUR,setTick:f=>{tick=setInterval(f,80);f()}}};
+ X:{A,ui,rig,page,head,opts,esc,fmt,norm,dist,pick,shuf,fx,burst,beep,chime,move,crank,drop,stop,copy,save,home,live,calm,DEEP,spr,DUR,goTo:v=>{goal=v},rng,today:()=>today(),nice,setTick:f=>{tick=setInterval(f,80);f()}}};
 }

@@ -7,7 +7,7 @@ const $=s=>document.querySelector(s),St=()=>TRENCH.S.study,today=()=>TRENCH.dayN
 const GAP=[0,1,3,7,16],TIMES=[['45','45 seconds'],['90','90 seconds'],['150','2½ minutes'],['0','No timer']];
 const hash=s=>{let h=5381;for(const c of s)h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)};
 const MATH={id:'math',n:'Math drills',drill:true};
-const packOf=id=>id==='math'?MATH:St().packs[id];
+const packOf=id=>id==='math'?MATH:id.startsWith('r:')?(r=>r&&{...(r.p==='math'?MATH:r.p),id})(TRENCH.S.league.rounds[id.slice(2)]):St().packs[id];
 const ids=p=>p.drill?Object.keys(DRILLS):p.q.map(q=>hash(q.q));
 const boxes=p=>St().box[p.id]=St().box[p.id]||{};
 const topics={};const topicOf=(p,id)=>p.drill?topics[id]=topics[id]||DRILLS[id]().k:(p.q.find(q=>hash(q.q)===id)||{}).k||'General';
@@ -111,18 +111,21 @@ function choose(p,mode,n){
  return shuf([...due.slice(0,neu.length>2?n-3:n),...neu,...later].slice(0,n),rnd);
 }
 function go(id,mode){
- const p=packOf(id),L=choose(p,mode,mode==='exam'?20:10);if(!L.length)return pack(id);
+ const p=packOf(id);if(!p)return study();const L=choose(p,mode,mode==='exam'?20:mode==='check'?5:10);if(!L.length)return pack(id);
  Q={p:id,name:p.n,mode,list:L.map(i=>({...deal(p,i)})),i:0,log:[],run:0,m:0,limit:+TRENCH.S.set.stime};Q.step=Math.floor(7000/L.length);keep();play();
 }
+// a league round: the same questions, order and numbers for everyone, 60 seconds each, one try
+function league(id){const R=TRENCH.S.league.rounds[id],p=packOf('r:'+id),real=Math.random;let list;try{Math.random=X.rng(R.s);const I=shuf(ids(p),Math.random);list=I.slice(0,10).map(i=>{const q=p.drill?DRILLS[i]():p.q.find(x=>hash(x.q)===i),o={...q,id:i};if(q.c){const right=q.c[q.a||0];o.c=shuf(q.c,Math.random);o.a=o.c.indexOf(right)}return o})}finally{Math.random=real}
+ Q={p:'r:'+id,name:R.n,mode:'league',list,i:0,log:[],run:0,m:0,limit:60,pts:0};Q.step=Math.floor(7000/list.length);keep();play()}
 const keep=()=>{St().run=Q;save()};
 function play(){
- page(`<div class="col"><div class="hud"><div><small>DEPTH</small><span id="dep" class="num"></span></div><button class="ghost" data-a="squit">✕ Pause</button><div><small>${Q.mode==='exam'?'EXAM':'STREAK'}</small><span id="sc" class="num" style="display:inline-block"></span></div></div><div class="dots" id="dt" role="img"></div><div id="bd"></div></div>`,{lift:.86,depth:Q.m,focus:false,labels:false});
+ page(`<div class="col"><div class="hud"><div><small>DEPTH</small><span id="dep" class="num"></span></div><button class="ghost" data-a="squit">✕ Pause</button><div><small>${Q.mode==='exam'?'EXAM':Q.mode==='league'?'ROUND':'STREAK'}</small><span id="sc" class="num" style="display:inline-block"></span></div></div><div class="dots" id="dt" role="img"></div><div id="bd"></div></div>`,{lift:.86,depth:Q.m,focus:false,labels:false});
  $('#dep').dataset.v=Q.m;$('#dep').textContent=fmt(Q.m)+'m';ask();
 }
 function ask(){
  stop();if(Q.i>=Q.list.length)return finish();const q=Q.list[Q.i],n=Q.list.length;Q.state='ask';if(!Q.end&&Q.limit)Q.end=Date.now()+Q.limit*1000+600;keep();
- $('#dt').setAttribute('aria-label',`Question ${Q.i+1} of ${n}`);$('#dt').innerHTML=Q.list.map((_,x)=>{const l=Q.log[x],v=l?(Q.mode==='exam'?'--cy':l.ok?'--t2':'--t3'):0;return`<i class="${x===Q.i?'cur':''}" ${v?`style="border-color:var(${v});background:var(${v})"`:''}></i>`}).join('');
- $('#sc').textContent=Q.mode==='exam'?`${Q.i+1}/${n}`:Q.run;
+ $('#dt').setAttribute('aria-label',`Question ${Q.i+1} of ${n}`);$('#dt').innerHTML=Q.list.map((_,x)=>{const l=Q.log[x],v=l?(/exam|league/.test(Q.mode)?'--cy':l.ok?'--t2':'--t3'):0;return`<i class="${x===Q.i?'cur':''}" ${v?`style="border-color:var(${v});background:var(${v})"`:''}></i>`}).join('');
+ $('#sc').textContent=/exam|league/.test(Q.mode)?`${Q.i+1}/${n}`:Q.run;
  $('#bd').innerHTML=`<div class="card ask" id="qc"><div class="timer ${Q.limit?'':'hide'}" id="tm"><i></i></div><div class="soft">${esc(q.k)}${q.again?'. Second look':''}</div><div class="sq" id="pr">${esc(q.q)}</div>
  ${q.c?`<div class="ch">${q.c.map((c,x)=>`<button type="button" data-a="spick" data-v="${x}" style="animation-delay:${.12+x*.07}s"><i>${'ABCDEF'[x]}</i><span>${esc(c)}</span></button>`).join('')}</div>`:`<form class="ans" id="fm"><input id="in" aria-label="Your answer" placeholder="${q.n!=null?'number':'type an answer'}" ${q.n!=null?'inputmode="text"':''} autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="90"><button class="go">Dive</button></form>`}
  <div class="bar"><div class="msg" id="ms"></div><button class="ghost" type="button" data-a="sskip">I don’t know</button></div></div>`;
@@ -139,7 +142,7 @@ function score(q,ok){                            // only the first try in a quiz
  const b=boxes(packOf(Q.p)||{id:Q.p}),o=b[q.id]||{b:0,n:0,o:0};o.n++;if(ok){o.o++;o.b=Math.min(4,o.b+1)}else o.b=0;o.d=today()+GAP[o.b];b[q.id]=o;
 }
 function mark(ok,ans,late){
- if(Q.state!=='ask')return;stop();const q=Q.list[Q.i],exam=Q.mode==='exam';Q.state='shown';Q.end=0;
+ if(Q.state!=='ask')return;stop();const q=Q.list[Q.i],exam=Q.mode==='exam'||Q.mode==='league';if(Q.mode==='league'&&ok)Q.pts+=100+Math.round(50*Math.max(0,Math.min(1,(Q.end-Date.now())/6e4)));Q.state='shown';Q.end=0;
  Q.prev=JSON.stringify((boxes(packOf(Q.p))||{})[q.id]||null);if(!q.again)score(q,ok);
  Q.log.push({ok,a:ans,late,again:!!q.again});Q.run=ok?Q.run+1:0;Q.i++;
  const p=packOf(Q.p);let back=false;
@@ -159,11 +162,11 @@ function fix(){const l=Q.log.at(-1),q=Q.list[Q.i-1];if(l.ok)return;l.ok=true;if(
 const next=()=>{if(Q&&Q.state==='shown'){beep(420,.08,'triangle',.08);const d=$('#dep');if(d){ask()}else play()}};
 let last=null;
 function finish(){
- const g=Q;St().run=null;Q=null;const first=g.log.map((l,x)=>({...l,q:g.list[x]})).filter(l=>!l.again),ok=first.filter(l=>l.ok).length,s=Math.round(ok/first.length*100),T={};
+ const g=Q;St().run=null;Q=null;const first=g.log.map((l,x)=>({...l,q:g.list[x]})).filter(l=>!l.again),ok=first.filter(l=>l.ok).length,s=Math.round(ok/first.length*100),T={};if(g.mode==='league')return TRENCH_LEAGUE.done(g.p.slice(2),g.pts,ok,first.filter(l=>!l.ok).map(l=>({q:l.q.q,y:l.a,a:shown(l.q),w:l.q.w})));
  for(const l of first){const t=T[l.q.k]=T[l.q.k]||[0,0];t[1]++;if(l.ok)t[0]++}
  St().log.push({p:g.p,m:g.mode,s,d:today()});St().log=St().log.slice(-200);save();last=g;const miss=first.filter(l=>!l.ok);
- page(`<div class="col"><div class="on"><button class="ghost" data-a="spack" data-v="${esc(g.p)}">‹ ${esc(g.name)}</button><p>${{exam:'Mock exam',weak:'Weak spots',practice:'Practice'}[g.mode]}</p><div class="big-num">${s}%</div><h3>${ok} of ${first.length} right first time</h3></div>
- <div class="row"><button class="go" data-a="sgo" data-v="${esc(g.p)}" data-m="${g.mode}">Go again</button>${miss.length?`<button data-a="sgo" data-v="${esc(g.p)}" data-m="weak">Drill the misses</button>`:'<button data-a="study">All packs</button>'}</div>
+ page(`<div class="col"><div class="on"><button class="ghost" data-a="spack" data-v="${esc(g.p)}">‹ ${esc(g.name)}</button><p>${{exam:'Mock exam',weak:'Weak spots',practice:'Practice',check:'Focus check'}[g.mode]}</p><div class="big-num">${s}%</div><h3>${ok} of ${first.length} right first time</h3></div>
+ <div class="row"><button class="go" data-a="sgo" data-v="${esc(g.p)}" data-m="${g.mode==='check'?'practice':g.mode}">Go again</button>${miss.length?`<button data-a="sgo" data-v="${esc(g.p)}" data-m="weak">Drill the misses</button>`:'<button data-a="study">All packs</button>'}</div>
  <div class="card"><h3 style="margin-bottom:6px">By topic</h3>${Object.entries(T).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).map(([k,[a,n]])=>`<div class="tp"><span>${esc(k)}</span><b style="text-align:right">${a}/${n}</b><span class="meter"><i style="width:${a/n*100}%"></i></span></div>`).join('')}</div>
  ${miss.length?`<div class="card"><h3>What you missed</h3>${miss.map((l,x)=>`<div class="res" style="animation-delay:${x*70}ms"><div class="why">${esc(l.q.q)}</div>${l.a?`<div>You said <span class="t3">${esc(l.a)}</span></div>`:''}<div>Answer: <span class="t2">${esc(shown(l.q))}</span></div>${l.q.w?`<div class="why soft">${esc(l.q.w)}</div>`:''}</div>`).join('')}</div>`:''}</div>`,{depth:s*70,lift:.3,side:true});
  move(s>=85?'loop':s>=60?'jet':'sad');if(s>=60)chime(s>=85?5:3);if(s>=85&&DEEP)DEEP.hit(5);
@@ -171,14 +174,14 @@ function finish(){
 
 const did=()=>St().draft&&St().draft.id||'';
 Object.assign(A,{study,create:()=>create(),sedit:v=>edit(v),seq:v=>{edit(did(),+v);const f=$('#ef');f.scrollIntoView({block:'start'})},seqx:v=>{const d=St().draft,y=X.ui.scrollTop;d.q.splice(+v,1);edit(did());X.ui.scrollTop=y},spack:pack,sgo:(v,b)=>{const m=b.dataset.m;if(m==='weak'&&!choose(packOf(v),'weak',10).length)return pack(v);go(v,m)},
- spick:v=>{if(Q&&Q.state==='ask'){const q=Q.list[Q.i];mark(+v===q.a,q.c[+v])}},sskip:()=>Q&&mark(false,''),snext:next,sfix:fix,squit(){if(Q){Q.end=0;if(Q.state==='shown'&&Q.i>=Q.list.length)return finish();keep()}Q=null;study()},
- sresume(){Q=St().run;if(!Q)return study();Q.end=0;play()},
+ spick:v=>{if(Q&&Q.state==='ask'){const q=Q.list[Q.i];mark(+v===q.a,q.c[+v])}},sskip:()=>Q&&mark(false,''),snext:next,sfix:fix,squit(){if(Q){if(Q.mode!=='league')Q.end=0;if(Q.state==='shown'&&Q.i>=Q.list.length)return finish();keep()}Q=null;study()},
+ sresume(){Q=St().run;if(!Q||!packOf(Q.p)){St().run=null;Q=null;return study()}if(Q.mode!=='league')Q.end=0;play()},
  scode:async(v,b)=>copy(await encode(packOf(v)),b),slink:async(v,b)=>copy(site()+'#pack='+await encode(packOf(v)),b),
  sdel(v,b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}if(window.TRENCH_MAKER)TRENCH_MAKER.removed(v);delete St().packs[v];delete St().box[v];if(St().run&&St().run.p===v)St().run=null;if(did()===v)St().draft=null;save();study()}});
 addEventListener('keydown',e=>{if(!Q||e.metaKey||e.ctrlKey||e.altKey||Q.state!=='ask'||!Q.list[Q.i]?.c||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;const k='abcdef'.indexOf(e.key.toLowerCase()),n=k>=0?k:+e.key-1;const b=document.querySelector(`[data-a=spick][data-v="${n}"]`);if(b)b.click()});
 // a link that carries a pack: show it, and add it only when asked
-async function linked(){if(!location.hash.startsWith('#pack='))return;const p=await decode(location.hash.slice(6));history.replaceState(null,'',location.pathname+location.search);if(!p)return;
+async function linked(){if(location.hash.startsWith('#round=')){const h=location.hash.slice(7);history.replaceState(null,'',location.pathname+location.search);return TRENCH_LEAGUE.take(h)}if(!location.hash.startsWith('#pack='))return;const p=await decode(location.hash.slice(6));history.replaceState(null,'',location.pathname+location.search);if(!p)return;
  page(`<div class="col">${head('Study pack','Someone shared this with you.')}<div class="card" style="display:grid;gap:12px"><h3>${esc(p.n)}</h3><p class="soft">${p.q.length} questions: ${esc([...new Set(p.q.map(q=>q.k))].slice(0,8).join(', '))}</p><button class="go big" id="ap">Add and study</button><p class="soft">It is saved in this browser. For the Home Screen app, use the pack code instead.</p></div></div>`,{depth:900,sub:false});$('#ap').onclick=()=>{add(p);pack(p.id)}}
-addEventListener('hashchange',linked);linked();
-TRENCH.study={clean,encode,decode,read,PROMPT,add,right,pack,deal,get Q(){return Q},MATH};
+addEventListener('hashchange',linked);setTimeout(linked);
+TRENCH.study={start:go,league,pipe,b64,un64,hash,site,packOf,mastery,clean,encode,decode,read,PROMPT,add,right,pack,deal,get Q(){return Q},MATH};
 }
