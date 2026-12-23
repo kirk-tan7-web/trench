@@ -31,7 +31,7 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- storage ----------
 const KEY='trench-v1';
-const fresh=()=>({daily:{},streak:0,best:0,last:'',tiers:[0,0,0,0,0,0],dives:0,pts:0,qs:0,top:0,finds:[],packs:{},seen:{},learned:{},run:null,rating:1000,buddy:0,set:{sound:true,time:25,names:'',bots:3,lives:2,max:3,turn:8,life:600,topic:'all',len:'7'}});
+const fresh=()=>({daily:{},streak:0,best:0,last:'',tiers:[0,0,0,0,0,0],dives:0,pts:0,qs:0,top:0,finds:[],packs:{},seen:{},learned:{},run:null,rating:1000,buddy:0,study:{packs:{},box:{},run:null,log:[]},set:{stime:'90',sound:true,time:25,names:'',bots:3,lives:2,max:3,turn:8,life:600,topic:'all',len:'7'}});
 let S=fresh();
 const merge=o=>{const f=fresh();const out=Object.assign(f,o);out.set=Object.assign(fresh().set,o.set);return out};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.daily)S=merge(o)}catch(e){}
@@ -121,7 +121,7 @@ const chime=t=>[0,1,2,3,4,5].slice(0,t+1).forEach((_,i)=>setTimeout(()=>beep(330
 // ---------- sprites ----------
 const IMG={};for(const k in SPR){IMG[k]=new Image();IMG[k].src=SPR[k]}
 const spr=k=>`<img src="${SPR[k]}" alt="">`, art=t=>spr('t'+t);
-const rig=$('#rig');
+const rig=$('#rig'),DEEP=window.DEEP;document.body.classList.toggle('deep',!!DEEP);
 const fx=(el,c)=>{if(!el||calm)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);el.addEventListener('animationend',e=>{if(e.target===el)el.classList.remove(c)},{once:true})};
 const burst=(el,cols,n=22)=>{if(calm||!el)return;for(let i=0;i<n;i++){const b=document.createElement('i'),a=Math.random()*6.3,d=60+Math.random()*150,s=6+Math.floor(Math.random()*3)*4;b.className='boom';b.style.cssText=`width:${s}px;height:${s}px;background:${pick(cols)};--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;animation:bit ${.5+Math.random()*.5}s cubic-bezier(.1,.7,.4,1) forwards`;el.appendChild(b);setTimeout(()=>b.remove(),1100)}};
 
@@ -140,9 +140,19 @@ const skyC=[[74,164,224],[104,184,232],[138,203,240],[172,220,246],[205,234,250]
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const seenH=()=>window.visualViewport?visualViewport.height:innerHeight;
 const vv=()=>document.documentElement.style.setProperty('--vvh',seenH()+'px');
-function size(){vw=innerWidth;vh=innerHeight;PX=vw>820?4:3;W=Math.ceil(vw/PX);H=Math.ceil(vh/PX);cv.width=W;cv.height=H;pic=cx.createImageData(W,H);buf=new Uint32Array(pic.data.buffer);cx.imageSmoothingEnabled=false;vv()}
+function size(){vw=innerWidth;vh=innerHeight;PX=vw>820?4:3;W=Math.ceil(vw/PX);H=Math.ceil(vh/PX);cv.width=W;cv.height=H;pic=cx.createImageData(W,H);buf=new Uint32Array(pic.data.buffer);cx.imageSmoothingEnabled=false;if(DEEP)DEEP.size(Math.ceil(vw/2),Math.ceil(vh/2));vv()}
 addEventListener('resize',size);if(window.visualViewport)visualViewport.addEventListener('resize',vv);size();
 const put=(k,x,y,flip,rot=0,sx=1,sy=1,a=1)=>{const m=IMG[k];if(!m.width)return;cx.save();cx.globalAlpha=a;cx.translate(Math.round(x),Math.round(y));if(rot)cx.rotate(rot);cx.scale(flip?-sx:sx,sy);cx.drawImage(m,-Math.round(m.width/2),-Math.round(m.height/2));cx.restore()};
+// the 3D scene (scene3d.js): work out where the submarine sits on this screen, then draw
+function deepFrame(t,dt){
+ const seen=seenH(),kb=seen<vh-120,up=!!$('#stage.up'),small=side&&vw<1000,wide=vw>1000;
+ const sx=vw*(wide?.86:small?.8:sky?.62:.5),sy=small?Math.max(96,vh*.11):kb?seen-58:vh*(sky?lift*.86:lift),px=small?112:wide?235:Math.min(250,vw*(sky?.44:.46));
+ let mv=[0,0,0,1,1],ap=0;if(act){const p=(performance.now()/1000-act.t)/MOVES[act.n][0];if(p>=1)act=null;else{ap=Math.max(0,p);mv=tween(ap,MOVES[act.n][1]);if(act.n==='loop'||act.n==='punch')mv[2]=act.n==='loop'?0:mv[2]}}
+ let puff=null;if(P&&!P.pause){const e=$('#pf');if(e){const b=e.getBoundingClientRect(),k=Math.min(1,P.age/24000);puff={x:b.left+b.width/2,y:b.top+b.height/2,r:Math.min(b.height,vw)*(.2+.2*k),k}}}
+ DEEP.frame({t,dt,at:depth+off,calm,sx,sy,px,vw,vh,sky,show,mv,act:act&&act.n,ap,buddy:S.buddy,dive:!!fall,tier:fall?fall.tier:0,puff});
+ const mpp=2300/vh,top=depth+off-sy*mpp;for(let i=0;i<FACTS.length;i++){const y=(FACTS[i][0]+off-top)/mpp,e=fb.children[i],v=labels&&y>130&&y<vh+20&&(vw>=900||!up&&Math.abs(y+10-sy)>70);e.style.visibility=v?'':'hidden';if(v)e.style.transform=`translateY(${Math.round(y)}px)`}
+ requestAnimationFrame(frame);
+}
 // submarine moves: seconds, then keyframes of [time, dx, dy, rotation, scaleX, scaleY]
 const MOVES={
  loop:[1.2,[[0,0,0,0,1,1],[.3,0,-13,-2.4,1.15,1.15],[.6,0,-7,-4.9,1.2,1.2],[1,0,0,-6.283,1,1]]],
@@ -152,10 +162,14 @@ const MOVES={
  sad:[2.2,[[0,0,0,0,1,1],[.2,0,3,.42,1,1],[.5,0,5,.52,1,1],[.8,0,3,.42,1,1],[1,0,0,0,1,1]]]};
 const tween=(p,a)=>{for(let i=1;i<a.length;i++)if(p<=a[i][0]){const q=(p-a[i-1][0])/(a[i][0]-a[i-1][0]),e=q*q*(3-2*q);return a[i].slice(1).map((v,j)=>a[i-1][j+1]+(v-a[i-1][j+1])*e)}return a.at(-1).slice(1)};
 const move=n=>{if(!calm)act={n,t:performance.now()/1000}};
-let last=0;
+let last=0,fall=null;
+// a dive: seconds taken for each rarity, and the plunge that goes with it
+const DUR=[1,1.1,1.3,1.6,1.9,2.3];
+const drop=(to,tier)=>{goal=to;fall=calm?null:{from:depth,to,t:performance.now(),d:DUR[tier]*1000,tier}};
 function frame(ms){
  const t=ms/1000,dt=Math.min(.05,Math.max(0,t-last));last=t;const ease=calm?1:Math.min(1,dt*2.6);
- depth+=(goal-depth)*ease;off+=((sky?0:1700)-off)*ease;
+ if(fall){const p=(performance.now()-fall.t)/fall.d;if(p>=1){depth=fall.to;fall=null}else depth=fall.from+(fall.to-fall.from)*Math.pow(Math.max(0,p),2.1)}else depth+=(goal-depth)*ease;off+=((sky?0:1700)-off)*ease;
+ if(DEEP)return deepFrame(t,dt);
  const at=depth+off,span=2300,top=at-span*Math.max(.3,lift)*.9,max=7000+off,mpp=span/H,sun=Math.round(-top/mpp);
  for(let y=0,o=0;y<H;y++){
   const m=top+y*mpp,r=(y&3)*4;
@@ -197,7 +211,7 @@ const letters=s=>[...s].map((c,i)=>`<span style="animation-delay:${-i*.42}s">${c
 let cranking=0;
 const crank=(el,to,ms=900)=>{const from=+(el.dataset.v||0),t0=performance.now();el.dataset.v=to;cancelAnimationFrame(cranking);let n=-1;
  const go=()=>{if(!el.isConnected)return;const p=calm?1:Math.min(1,(performance.now()-t0)/ms),s=Math.floor(p*9);el.textContent=fmt(Math.round((from+(to-from)*p*p)/10)*10)+'m';if(s!==n&&to!==from){n=s;fx(el,'crank');beep(190-s*9,.03,'square',.03)}if(p<1)cranking=requestAnimationFrame(go)};go()};
-const page=(html,o={})=>{stop();P=null;show=o.sub!==false;lift=o.lift||.62;goal=o.depth??0;sky=!!o.sky;side=!!o.side;labels=!!o.labels;ui.innerHTML=html;ui.scrollTop=0;const h=ui.querySelector('h1,h2');if(h&&o.focus!==false){h.tabIndex=-1;h.style.outline='none';h.focus({preventScroll:true})}};
+const page=(html,o={})=>{stop();P=null;show=o.sub!==false;if(sky&&!o.sky&&DEEP)DEEP.splash();fall=null;lift=o.lift||.62;goal=o.depth??0;sky=!!o.sky;side=!!o.side;labels=!!o.labels;ui.innerHTML=html;ui.scrollTop=0;const h=ui.querySelector('h1,h2');if(h&&o.focus!==false){h.tabIndex=-1;h.style.outline='none';h.focus({preventScroll:true})}};
 const head=(t,s='')=>`<div class="on"><button class="ghost" data-a="home">‹ Surface</button><h2>${t}</h2>${s?`<p class="soft" style="margin-top:6px">${s}</p>`:''}</div>`;
 const live=s=>{$('#live').textContent=s};
 
@@ -207,6 +221,7 @@ function home(){
  <div class="card" style="display:grid;gap:12px"><div class="bar"><div><h3>Daily dive</h3><span class="soft">${nice(n)}</span></div><span class="soft" style="text-align:right">${st?`${st}-day streak`:'No streak yet'}</span></div>
  ${d?`<div class="bar"><div class="num" style="font-size:46px;color:var(--cy)">${fmt(d.s*10)}m</div><button data-a="day" data-v="${n}">See results</button></div>`:`<button class="go big" data-a="daily">▼ ${r&&r.mode==='daily'&&r.day===n?`Resume at ${r.i+1}`:'Dive in'} ▼</button>`}
  ${r&&!(r.mode==='daily')?`<button class="quiet" data-a="resume">Resume ${esc(r.title)} (question ${r.i+1})</button>`:''}</div>
+ <button class="stud" data-a="study">${spr('b3')}<span><b>Study</b><span>Timed quizzes that bring back what you missed</span></span></button>
  <div class="menu">${[['unlimited','Unlimited','Any topic, no limit','t2'],['party','Puffer party','Pass it before it pops','puff'],['packs','Packs',`${Object.keys(PACKS).length} topics with goals`,'t3'],['archive','Archive','Past daily dives','b2'],['challenge','Challenge','Same seven, by code','t4'],['mine','My dives','Stats and buddies','t5']].map(([a,b,c,k])=>`<button data-a="${a}">${spr(k)}<span><b>${b}</b><span>${c}</span></span></button>`).join('')}</div>
  <div class="links on"><button class="ghost" data-a="how">How to play</button><button class="ghost" data-a="settings">Settings</button></div></div>`,{lift:.4,focus:false,sky:true});
 }
@@ -248,7 +263,7 @@ function answer(){
  const f=$('#in'),t=f.value.trim();if(!t)return;const i=G.qs[G.i],c=check(i,t);
  if(c)return land(c);
  if(!G.tries.includes(t))G.tries.push(t);save();beep(160,.18,'sawtooth',.06);
- fx($('#qc'),'jolt');move('sad');$('#ms').className='msg bad';$('#ms').textContent=BANK[i].r?(norm(t)&&fits(i,norm(t))?'Not in my dictionary. Try another.':'That doesn’t fit the prompt.'):'No echo on that one. Try again.';live($('#ms').textContent);f.select();
+ fx($('#qc'),'jolt');move('sad');if(DEEP)DEEP.bad();$('#ms').className='msg bad';$('#ms').textContent=BANK[i].r?(norm(t)&&fits(i,norm(t))?'Not in my dictionary. Try another.':'That doesn’t fit the prompt.'):'No echo on that one. Try again.';live($('#ms').textContent);f.select();
 }
 const fits=(i,w)=>{const r=BANK[i].r;return r==='PAL'?w===[...w].reverse().join(''):new RegExp(r).test(w)};
 function sonar(){
@@ -271,13 +286,13 @@ function land(c){
   st.querySelector('.land').classList.add('show');const sc=$('#sc');sc.textContent=total();if(s)fx(sc,'slam');
   if(!c){move('sad');beep(200,.4,'sine',.1,90);return}
   chime(c.t);move(['sad','dart','dart','jet','punch','loop'][c.t]);
-  if(c.t>=3)fx(rig,'shake');
+  if(DEEP)DEEP.hit(c.t);if(c.t>=2)fx(rig,c.t>=3?'shake':'jolt');
   if(c.t>=4)burst(st,gold?['#ffd166','#fff2b8','#ff9f43','#fff']:['#b49aff','#4de3ff','#fff'],gold?46:20);
   if(gold){beep(70,.6,'sawtooth',.14,30);setTimeout(()=>fx(rig,'shake'),520)}
  };
- if(c){goal=deep();crank($('#dep'),total()*10);beep(520,.85,'sine',.09,Math.max(60,420-c.t*70));
-  const L=[...st.querySelectorAll('.tl')];L.slice(0,c.t+1).forEach((l,x)=>setTimeout(()=>l.classList.add('passed'),calm?0:900*Math.pow(at[x]/at[c.t],.55)));
-  setTimeout(reveal,calm?0:950)}else reveal();
+ const D=c&&!calm?DUR[c.t]*1000:900;if(c){drop(deep(),c.t);st.style.setProperty('--d',D+'ms');crank($('#dep'),total()*10,D);beep(520,D/1000,'sine',.09,Math.max(60,420-c.t*70));
+  const L=[...st.querySelectorAll('.tl')];L.slice(0,c.t+1).forEach((l,x)=>setTimeout(()=>l.classList.add('passed'),calm?0:D*Math.pow(at[x]/at[c.t],.55)));
+  setTimeout(reveal,calm?0:D+30)}else reveal();
  live(c?`${T.n}, ${s} points`:'No answer');
 }
 function next(){beep(420,.08,'triangle',.08);ask()}
@@ -400,7 +415,7 @@ function loop(){
   const ts=[...new Set(L.map(e=>e.t))];let r=Math.random()*ts.reduce((a,t)=>a+w[t],0),t=ts[0];for(const x of ts){r-=w[x];if(r<=0){t=x;break}}hit(p,pick(L.filter(e=>e.t===t)))}
 }
 function pop(){
- P.pause=true;const p=P.pl[P.t];p.l--;beep(120,.5,'sawtooth',.2,40);say(`Pop! ${p.n} ${p.l>0?'loses a life':'is out'}.`,1);if(p.l<1)P.out.unshift(P.t);$('#pf').firstChild.style.opacity=0;$('#pf').style.position='relative';burst($('#pf'),['#ffb938','#fff1d0','#c9791a','#ff5252'],50);fx(rig,'shake');$('#edge').className='';draw();$('#in').value='';
+ P.pause=true;const p=P.pl[P.t];p.l--;beep(120,.5,'sawtooth',.2,40);say(`Pop! ${p.n} ${p.l>0?'loses a life':'is out'}.`,1);if(p.l<1)P.out.unshift(P.t);if(DEEP)DEEP.pop();$('#pf').firstChild.style.opacity=0;$('#pf').style.position='relative';burst($('#pf'),['#ffb938','#fff1d0','#c9791a','#ff5252'],50);fx(rig,'shake');$('#edge').className='';draw();$('#in').value='';
  const me=P;setTimeout(()=>{if(P!==me)return;$('#pf').firstChild.style.opacity=1;const alive=P.pl.filter(x=>x.l>0);if(alive.length<2)return partyEnd(alive[0]);step();roundUp()},2200);
 }
 function partyEnd(w){
@@ -428,5 +443,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!G&&!P&&u
 window.claude?.hot?.snapshot?.(()=>({}));
 if('serviceWorker' in navigator&&isSecureContext&&location.protocol.startsWith('http')&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 home();requestAnimationFrame(frame);
-window.TRENCH={check,board,daily,seeded,packQs,dayNo,get S(){return S},get G(){return G},get P(){return P}};
+window.TRENCH={check,board,daily,seeded,packQs,dayNo,get S(){return S},get G(){return G},get P(){return P},
+ X:{A,ui,rig,page,head,opts,esc,fmt,norm,dist,pick,shuf,fx,burst,beep,chime,move,crank,drop,stop,copy,save,home,live,calm,DEEP,spr,DUR,setTick:f=>{tick=setInterval(f,80);f()}}};
 }
