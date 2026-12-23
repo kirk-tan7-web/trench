@@ -43,7 +43,7 @@ const shuf=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 // ---------- answers ----------
-const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/['’ʻ]/g,'').replace(/[^a-z0-9+#]+/g,' ').trim();
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d').replace(/ø/g,'o').replace(/ł/g,'l').replace(/&/g,' and ').replace(/['’ʻ]/g,'').replace(/[^a-z0-9+#]+/g,' ').trim();
 const slim=s=>s.replace(/^(the|a|an|mt|mount) /,'').replace(/\bsaint\b/g,'st').replace(/ /g,'');
 const sing=s=>s.replace(/ies$/,'y').replace(/(ch|sh|x|ss|o)es$/,'$1').replace(/([^s])s$/,'$1');
 const all=BANK.map((_,i)=>i);
@@ -61,9 +61,10 @@ function board(i){
   m.forEach((w,j)=>put(w,j<c[0]?0:j<c[2]?2:j<c[3]?3:j<c[4]?4:5,[]));
   W2.filter(ok).forEach(w=>put(w,4,[]));b.ranked=n;
  }else{
-  q.a.forEach((g,t)=>g&&g.split(',').forEach(e=>{const [n,...al]=e.split('=');put(n,t,al)}));
+  // a seventh group holds valid but obscure answers: they score as a Deep Cut and are never given as hints
+  let main=0;q.a.forEach((g,t)=>{if(t<6||!main)main=t<6?0:b.list.length;g&&g.split(',').forEach(e=>{const [n,...al]=e.split('=');put(n,t<6?t:4,al)})});
   for(const [k,id] of b.map)for(const v of [slim(k),sing(slim(k))])if(!b.loose.has(v))b.loose.set(v,id);
-  b.ranked=b.list.length;
+  b.ranked=main||b.list.length;
  }
  return boards[i]=b;
 }
@@ -84,7 +85,7 @@ function check(i,text){
   const s=slim(k);id=b.loose.get(s);if(id===undefined)id=b.loose.get(sing(s));
   if(id===undefined&&s.length>=5){
    const max=s.length>=9?2:1;let best=max+1,hit,tie=false;
-   for(const [v,x] of b.loose){const d=dist(s,v,max);if(d<best){best=d;hit=x;tie=false}else if(d===best&&d<=max&&x!==hit)tie=true}
+   for(const [v,x] of b.loose){const d=dist(s,v,max);if(d<best){best=d;hit=x;tie=false}else if(d===best&&d<=max&&x!==hit){const known=x<b.ranked;if(known&&hit>=b.ranked){hit=x;tie=false}else if(known===hit<b.ranked)tie=true}}
    if(best<=max&&!tie)id=hit;
   }
  }
@@ -210,6 +211,13 @@ function home(){
 function more(){page(`<div class="col">${head('More')}<div class="more">${[['archive','cal','Archive','Play any day you missed'],['challenge','link','Challenge a friend','One code, the same seven questions'],['mine','chart','My dives','Streaks, buddies and rare finds'],['how','help','How to play','Rules and rarity tiers'],['settings','gear','Settings','Sound, timer and backup']].map(([a,k,b,c])=>`<button data-a="${a}">${ico(k)}<span>${b}<small>${c}</small></span>${ico('go')}</button>`).join('')}</div></div>`,{sub:false,depth:600})}
 const streak=()=>{const n=today();return S.last!==''&&(S.last===n||S.last===n-1)?S.streak:0};
 
+// ---------- depth facts ----------
+const zoneAt=d=>d<200?'Sunlight zone':d<1000?'Twilight zone':d<4000?'Midnight zone':d<6000?'The abyss':'Hadal zone';
+function factAt(d){ // one that is true at this depth, least seen first
+ const n=S.facts=S.facts||{},L=SEAFACTS.map((f,i)=>i).filter(i=>SEAFACTS[i][0]<=d&&d<=SEAFACTS[i][1]);if(!L.length)return'';
+ const lo=Math.min(...L.map(i=>n[i]||0)),i=pick(L.filter(i=>(n[i]||0)===lo));n[i]=(n[i]||0)+1;return SEAFACTS[i][2];
+}
+
 // ---------- solo dives ----------
 function begin(o){
  G=Object.assign({i:0,picks:[],tries:[],sonar:1,limit:25,end:0},o);S.run=G.mode==='challenge'||G.mode==='daily'||G.mode==='pack'||G.mode==='archive'||G.mode==='unlimited'?G:null;save();play();
@@ -259,11 +267,13 @@ function land(c){
  S.qs++;S.pts+=s;if(c)S.tiers[c.t]++;
  if(c&&c.t===5&&!S.finds.some(x=>x[0]===p.a&&x[1]===p.p))S.finds.unshift([p.a,p.p,Date.now()]);
  G.i++;G.end=0;save();$('#in').readOnly=true;beep(740,.05,'square',.06);
- $('#qc').classList.add('gone');const st=$('#stage');st.className='up';const h=st.clientHeight,at=h<440?[.1,.21,.32,.68,.77,.87]:[.13,.26,.4,.55,.7,.84],me=G,step=G.i,gold=c&&c.t===5;
- const best=examples(i,5,4).filter(x=>x!==p.a),to=c?at[c.t]*h-22:0;
+ $('#qc').classList.add('gone');const st=$('#stage');st.className='up';const h=st.clientHeight,tight=h<440,at=tight?[.1,.21,.32,.68,.77,.87]:[.13,.26,.4,.55,.7,.84],me=G,step=G.i,gold=c&&c.t===5;
+ const fact=factAt(deep()),best=examples(i,5,4).filter(x=>x!==p.a);let to=c?at[c.t]*h-22:0;st.classList.toggle('tight',tight);
  st.innerHTML=TIERS.map((X,x)=>`<div class="tl t${x}" style="top:${at[x]*h}px"><span>${X.n}</span></div>`).join('')
  +(c?`<div class="rope" style="height:${to}px"></div><div class="chip t${c.t} ${gold?'gold':''}" style="--to:${to}px"><span>${esc(p.a)}</span></div>`:'')
- +`<div class="land t${c?c.t:'x'}" style="${c&&c.t>=3?'top:0':'bottom:0'}">${c?`<div class="bar"><div><h3>${T.n}</h3><div class="pts" style="margin-top:8px">+${s}</div></div>${art(c.t)}</div>${c.own?'<p class="soft">Counted because you taught it to me.</p>':''}`:`<h3>No answer</h3><p class="soft">You hold at ${fmt(total()*10)}m.</p>`}${best.length?`<p><span class="t5">${gold?'Also':'One in a Krillion'}:</span> ${best.map(esc).join(', ')}</p>`:''}<div class="row" style="width:100%;margin-top:4px">${G.endless?'<button class="quiet" type="button" data-a="stop">Finish</button>':''}<button class="go" type="button" data-a="next">${!G.endless&&G.i>=G.qs.length?'See results':'Next'}</button></div></div>`;
+ +`<div class="land t${c?c.t:'x'}" style="${c&&c.t>=3?'top:0':'bottom:0'}">${c?`<div class="bar"><div><h3>${T.n}</h3><b class="nm">${esc(p.a)}</b><div class="pts" style="margin-top:8px">+${s}</div></div>${art(c.t)}</div>${c.own?'<p class="soft">Counted because you taught it to me.</p>':''}`:`<h3>No answer</h3><p class="soft">You hold at ${fmt(total()*10)}m.</p>`}${best.length?`<p><span class="t5">${gold?'Also':'One in a Krillion'}:</span> ${best.map(esc).join(', ')}</p>`:''}${fact?`<p class="fact"><b>${zoneAt(deep())}</b>${esc(fact)}</p>`:''}<div class="row" style="width:100%;margin-top:4px">${G.endless?'<button class="quiet" type="button" data-a="stop">Finish</button>':''}<button class="go" type="button" data-a="next">${!G.endless&&G.i>=G.qs.length?'See results':'Next'}</button></div></div>`;
+ if(c&&c.t>=3&&!tight){const need=st.querySelector('.land').offsetHeight+12; // keep the answer in sight below a tall card
+  if(need>to){to=need;st.querySelector('.rope').style.height=to+'px';st.querySelector('.chip').style.setProperty('--to',to+'px');let y=to+22;[...st.querySelectorAll('.tl')].slice(c.t).forEach((l,x)=>{y=x?Math.max(y+42,at[c.t+x]*h):y;l.style.top=y+'px'})}}
  const reveal=()=>{
   if(G!==me||G.i!==step||!st.isConnected||G.state!=='shown')return;
   st.querySelector('.land').classList.add('show');const sc=$('#sc');sc.textContent=total();if(s)fx(sc,'slam');
@@ -427,5 +437,5 @@ window.claude?.hot?.snapshot?.(()=>({}));
 if('serviceWorker' in navigator&&isSecureContext&&location.protocol.startsWith('http')&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 home();requestAnimationFrame(frame);
 window.TRENCH={check,board,daily,seeded,packQs,dayNo,get S(){return S},get G(){return G},get P(){return P},
- X:{A,ui,rig,page,head,opts,esc,fmt,norm,dist,pick,shuf,fx,burst,beep,chime,move,crank,drop,stop,copy,save,home,live,calm,DEEP,spr,ico,mtr,DUR,goTo:v=>{goal=v},rng,today:()=>today(),nice,setTick:f=>{tick=setInterval(f,80);f()}}};
+ X:{A,factAt,zoneAt,ui,rig,page,head,opts,esc,fmt,norm,dist,pick,shuf,fx,burst,beep,chime,move,crank,drop,stop,copy,save,home,live,calm,DEEP,spr,ico,mtr,DUR,goTo:v=>{goal=v},rng,today:()=>today(),nice,setTick:f=>{tick=setInterval(f,80);f()}}};
 }

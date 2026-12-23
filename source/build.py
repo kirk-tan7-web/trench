@@ -7,6 +7,28 @@ def norm(s):
     return s
 AC=set('bts nct txt exid tvxq ss501 btob aoa clc iu rm xg jls tlc sb19 akb48 mnl48 bmw byd mg gmc gac baic tvr uaz gaz dkw nsu fso php sql css html vba sas vhdl mma dkny ysl acdc u2 inxs xtc edm opm 702 911 smap lfo b2k a1 a2 mblaq cix wjsn 2ne1 2pm 2am t1 amc dmc jac pubg nba osu ico ebm idm mpb vk qq aim icq xzibit'.split())
 PH=set('up ust sm bdo bpi pldt pnb cdo ufc gma lbc dmci rcbc nccc kcc feu ue nu uap ama sti tip tup plm usc ceu tv5 3d blk zus olx kbl'.split())
+# more accepted answers: prompt :: rare | deep cut. A name the bank already has only gains spellings
+X={}
+for line in open('extra.txt'):
+    if '::' in line and line[0]!='#':
+        p,b=line.strip().split(' :: '); X[p]=[[[x.strip() for x in a.split('=') if x.strip()] for a in g.split(',')] for g in b.split('|')]
+def widen(gs,ex):
+    E=[[[x.strip() for x in a.split('=') if x.strip()] for a in g.split(',') if a.strip()] for g in gs]
+    where={}
+    for g in E:
+        for e in g: where.setdefault(norm(e[0]),e)
+    for g in E:
+        for e in g:
+            for x in e[1:]: where.setdefault(norm(x),e)
+    E.append([])
+    for t,g in zip((3,6),ex):
+        for e in g:
+            if not e or not norm(e[0]): continue
+            hit=where.get(norm(e[0])); new=[x for x in (e[1:] if hit else e) if norm(x) and norm(x) not in where]
+            if hit: hit+=new
+            elif new: E[t].append(new); hit=new
+            for x in new: where[norm(x)]=hit
+    return [','.join('='.join(e) for e in g) for g in E]
 Q=[]
 pack=None
 for f in ('bank1.txt','bank2.txt','bank3.txt'):
@@ -19,6 +41,7 @@ for f in ('bank1.txt','bank2.txt','bank3.txt'):
         if len(gs)==6 and not gs[5].strip(): gs=gs[:5]
         if len(gs)==5: gs=gs[:4]+[gs[4],'']
         if len(gs)!=6: print('GROUPS',len(gs),p)
+        if p.strip() in X: gs=widen(gs,X.pop(p.strip()))
         seen=set(); out=[]
         # exact names first so an alias never shadows a real entry
         prim=set(norm(a.split('=')[0]) for g in gs for a in g.split(','))
@@ -41,6 +64,7 @@ for f in ('bank1.txt','bank2.txt','bank3.txt'):
             out[5]=top
         out=[','.join(o) for o in out]
         Q.append({'k':pack,'p':p.strip(),'a':out})
+if X: print('NO SUCH PROMPT',list(X))
 # ---- countries
 C=json.load(open(D+'x_world-countries-5.1.0/package/countries.json'))
 ex={'Palestine','Kosovo','Taiwan','Vatican City'}

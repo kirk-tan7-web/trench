@@ -55,7 +55,8 @@ select.was{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;
 .chip{position:absolute;left:0;right:0;top:0;display:grid;justify-items:center;animation:sink var(--d,.9s) cubic-bezier(.5,0,.85,.6) both}
 .chip span{background:#17191b;border-radius:16px;box-shadow:0 0 0 1.5px var(--c),0 0 34px -4px var(--c);padding:10px 18px;font-size:20px;font-weight:600;line-height:1.15;max-width:88%;overflow-wrap:anywhere;text-align:center;color:#fff}
 .land{position:absolute;left:0;right:0;display:grid;gap:12px;opacity:0;pointer-events:none;padding:18px;border-radius:26px;background:radial-gradient(110% 130% at 100% 0,color-mix(in srgb,var(--c) 26%,#1e1e20),transparent 62%),rgba(30,30,32,.97);box-shadow:var(--edge),0 0 0 1px rgba(255,255,255,.06),0 18px 40px rgba(0,0,0,.4)}.land.land{color:#fff}.land.show{opacity:1;pointer-events:auto;animation:enter .55s var(--ease)}
-.land img{height:92px;margin:-6px 0}.land h3{font-size:22px;color:var(--c)}.land .pts{font-size:58px}
+.land img{height:92px;margin:-6px 0}.land h3{font-size:22px;color:var(--c)}.land .pts{font-size:58px}.fact{padding-top:12px;border-top:1px solid rgba(255,255,255,.09);color:var(--soft);font-size:15px;line-height:1.4}.fact b{display:block;color:var(--ac);font-weight:600;font-size:13px;margin-bottom:2px}.up .fact{margin:0}@media(max-height:460px){.fact{display:none}}.nm{display:none}.tight .nm{display:block;font-size:20px;font-weight:600}.tight .land{gap:8px;padding:14px 16px}.tight .pts{font-size:34px;margin-top:2px!important}.tight .land img{height:64px}.tight .land h3{font-size:17px}.tight .fact{padding-top:8px;font-size:14px}
+.seafact{max-width:min(420px,86vw);text-align:center;color:#dfe5e6;font-size:15px;line-height:1.4;text-shadow:0 1px 10px rgba(14,16,18,.9)}.slowin{animation:slowin 1.6s ease both}@keyframes slowin{from{opacity:0}}
 .s3{display:block;object-fit:contain;animation:float 6s ease-in-out var(--dl,0s) infinite}.dot{display:block;width:44px;height:44px}
 .t0,.b0{--c:var(--t0)}.t1,.b1{--c:var(--t1)}.t2,.b2{--c:var(--t2)}.t3,.b3{--c:var(--t3)}.t4,.b4{--c:var(--t4)}.t5,.b5{--c:var(--t5)}.tx{--c:#8a9097}.yes{--c:var(--ac)}.no{--c:var(--no)}
 .t0,.t1,.t2,.t3,.t4,.t5,.tx,.yes,.no{color:var(--c)}b.t0,b.t1,b.t2,b.t3,b.t4,b.t5,.t0>b,.t1>b,.t2>b,.t3>b,.t4>b,.t5>b{color:var(--c)}
@@ -107,6 +108,7 @@ select.was{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;
 <script src="three.min.js"></script>
 <script src="scene3d.js"></script>
 <script src="data.js"></script>
+<script src="facts.js"></script>
 <script src="game.js"></script>
 <script src="drills.js"></script>
 <script src="study.js"></script>
