@@ -164,7 +164,7 @@ function frame(o){                           // o: t dt at depth calm sx sy px v
  const L=cl(1-f*1.25,.2,1);hemi.intensity=2.7*L+.35;sun.intensity=2.5*cl(1-f*1.7,.12,1);water.material.color.set(up?'#1c6fae':'#2f9fd4');
  topG.visible=cy>-70;
  if(topG.visible){const a=waterG.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),z=a.getZ(i);a.setY(i,Math.sin(x*.42+t*1.6)*.28+Math.sin(z*.5+x*.17+t*1.1)*.3)}a.needsUpdate=true;
-  sunB.position.set(hw*.55+cam.position.x-Math.sin(yaw)*90+6,hh*1.15+9,-88);boat.position.set(((o.vw>1000?.97:.86)-o.sx/o.vw)*o.vw/(o.px/4.7),.1+Math.sin(t*1.3)*.2,-5);boat.rotation.set(Math.sin(t*1.1)*.07,2.7,Math.sin(t*.9)*.09);clouds.forEach((k,i)=>{k.position.x+=dt*(.5+i*.12);if(k.position.x>62)k.position.x=-62})}
+  sunB.position.set((o.vw>1000?hw*1.5+26:hw*.55)+cam.position.x-Math.sin(yaw)*90+6,hh*1.15+9,-88);boat.position.set(((o.vw>1000?.5:.88)-o.sx/o.vw)*o.vw/(o.px/4.7),.1+Math.sin(t*1.3)*.2,-5);boat.rotation.set(Math.sin(t*1.1)*.07,2.7,Math.sin(t*.9)*.09);clouds.forEach((k,i)=>{k.position.x+=dt*(.5+i*.12);if(k.position.x>62)k.position.x=-62})}
  const ra=up?0:cl(1-o.at/2600);rays.forEach(r=>{const u=r.userData;r.visible=ra>.02;r.material.opacity=ra*(.28+.16*Math.sin(t*.7+u.p));r.position.set(u.x+Math.sin(t*.2+u.p)*1.4,y+8,u.z)});
  // submarine
  sub.visible=lines.visible=true;sub.visible=!!o.show;

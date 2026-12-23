@@ -150,7 +150,7 @@ let slow=false,mid=false,drawn=0;
 function deepFrame(t,dt){
  if(slow&&t-drawn<.042)return requestAnimationFrame(frame);if(slow)dt=Math.min(.1,t-drawn);drawn=t;
  const seen=seenH(),kb=seen<vh-120,up=!!$('#stage.up'),small=side&&vw<1000,wide=vw>1000;
- const sx=vw*(mid?.5:wide?.13:small?.8:sky?.34:.36),sy=small?Math.max(96,vh*.11):kb?seen-58:vh*(sky?lift*.86:lift),px=small?84:wide?(sky?170:138):Math.min(170,vw*(sky?.36:.29));
+ const sx=vw*(mid?.5:wide?(sky?.2:.25):small?.8:sky?.36:.36),sy=small?Math.max(96,vh*.11):kb?seen-58:vh*(wide?(sky?.6:mid?lift:.6):sky?lift*.86:lift),px=small?84:wide?(sky?270:210):Math.min(sky?230:170,vw*(sky?.46:.31));
  let mv=[0,0,0,1,1],ap=0;if(act){const p=(performance.now()/1000-act.t)/MOVES[act.n][0];if(p>=1)act=null;else{ap=Math.max(0,p);mv=tween(ap,MOVES[act.n][1]);if(act.n==='loop'||act.n==='punch')mv[2]=act.n==='loop'?0:mv[2]}}
  let puff=null;if(P&&!P.pause){const e=$('#pf');if(e){const b=e.getBoundingClientRect(),k=Math.min(1,P.age/24000);puff={x:b.left+b.width/2,y:b.top+b.height/2,r:Math.min(b.height,vw)*(.2+.2*k),k}}}
  DEEP.frame({flip:small,t,dt,at:depth+off,calm,sx,sy,px,vw,vh,sky,show,mv,act:act&&act.n,ap,buddy:S.buddy,dive:!!fall,tier:fall?fall.tier:0,puff});
@@ -194,7 +194,7 @@ function frame(ms){
  if(bed<H){for(let x=0;x<W;x+=2){const h=Math.round(Math.sin(x*.045)*6+Math.sin(x*.19)*2);cx.fillStyle='#0c1c38';cx.fillRect(x,bed+h,2,H);cx.fillStyle='#24426e';cx.fillRect(x,bed+h,2,1)}
   cx.fillStyle='#173b4e';for(let i=0;i<9;i++){const x=Math.round(W*(i+.4)/9);for(let k=0;k<14+i*5%11;k++)cx.fillRect(x+Math.round(Math.sin(k*.5+t*1.5+i)*1.6),bed-k*2,2,2)}}
  const staged=!!$('#stage.up'),small=side&&vw<1000,k=small?.62:1,seen=seenH()/PX,kb=seen<H-40;
- const sx=W*(vw>1000?.13:small?.82:sky?.4:.38),sy=(small?Math.max(26,H*.1):kb?seen-19:H*(sky?lift*.84:lift))+Math.round(Math.sin(t*1.6)*2);
+ const sx=W*(vw>1000?.2:small?.82:sky?.4:.38),sy=(small?Math.max(26,H*.1):kb?seen-19:H*(sky?lift*.84:lift))+Math.round(Math.sin(t*1.6)*2);
  if(show){
   if(at/max>.28&&!small){cx.fillStyle='rgba(255,246,190,.13)';for(let i=0;i<4;i++){cx.beginPath();cx.moveTo(sx+20,sy-2);cx.lineTo(sx+44+i*26,sy-7-i*7);cx.lineTo(sx+44+i*26,sy+11+i*8);cx.lineTo(sx+20,sy+5);cx.fill()}}
   let mv=[0,0,calm?0:Math.max(-.12,Math.min(.35,(goal-depth)/2600)),1,1];
@@ -215,19 +215,22 @@ const letters=s=>[...s].map((c,i)=>`<span style="animation-delay:${-i*.42}s">${c
 let cranking=0;
 const crank=(el,to,ms=900)=>{const from=+(el.dataset.v||0),t0=performance.now();el.dataset.v=to;cancelAnimationFrame(cranking);let n=-1;
  const go=()=>{if(!el.isConnected)return;const p=calm?1:Math.min(1,(performance.now()-t0)/ms),s=Math.floor(p*9);el.textContent=fmt(Math.round((from+(to-from)*p*p)/10)*10)+'m';if(s!==n&&to!==from){n=s;fx(el,'crank');beep(190-s*9,.03,'square',.03)}if(p<1)cranking=requestAnimationFrame(go)};go()};
-const page=(html,o={})=>{stop();P=null;show=o.sub!==false;if(sky&&!o.sky&&DEEP)DEEP.splash();fall=null;lift=o.lift||.62;slow=!!o.slow;mid=!!o.mid;goal=o.depth??0;sky=!!o.sky;side=!!o.side;labels=!!o.labels;ui.innerHTML=html;ui.scrollTop=0;const h=ui.querySelector('h1,h2');if(h&&o.focus!==false){h.tabIndex=-1;h.style.outline='none';h.focus({preventScroll:true})}};
+// dropdowns become rows of chips; the select stays behind them and keeps the value
+const chips=()=>ui.querySelectorAll('select:not(.was)').forEach(s=>{if(s.options.length>12||[...s.options].some(o=>o.text.length>34))return;const g=document.createElement('div'),l=s.id&&ui.querySelector(`label[for="${s.id}"]`);g.className='seg';g.setAttribute('role','group');if(l)g.setAttribute('aria-label',l.textContent);
+ for(const o of s.options){const b=document.createElement('button');b.type='button';b.textContent=o.text;b.setAttribute('aria-pressed',o.selected);b.onclick=()=>{s.value=o.value;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));beep(520,.05,'triangle',.05);s.dispatchEvent(new Event('change',{bubbles:true}))};g.append(b)}
+ s.classList.add('was');s.tabIndex=-1;s.setAttribute('aria-hidden','true');s.after(g)});
+const page=(html,o={})=>{stop();P=null;show=o.sub!==false;if(sky&&!o.sky&&DEEP)DEEP.splash();fall=null;lift=o.lift||.62;slow=!!o.slow;mid=!!o.mid;goal=o.depth??0;sky=!!o.sky;side=!!o.side;labels=!!o.labels;ui.innerHTML=html;chips();ui.scrollTop=0;const h=ui.querySelector('h1,h2');if(h&&o.focus!==false){h.tabIndex=-1;h.style.outline='none';h.focus({preventScroll:true})}};
 const head=(t,s='')=>`<div class="on"><button class="ghost" data-a="home">‹ Surface</button><h2>${t}</h2>${s?`<p class="soft" style="margin-top:6px">${s}</p>`:''}</div>`;
 const live=s=>{$('#live').textContent=s};
 
 function home(){
  G=null;const n=today(),d=S.daily[n],r=S.run,st=streak();
- page(`<div class="col wide"><div style="min-height:min(40vh,350px);text-align:center;padding-top:14px"><h1 aria-label="Trench">${letters('TRENCH')}</h1><p class="sub">Rare sinks deep</p></div>
- <div class="card" style="display:grid;gap:12px"><div class="bar"><div><h3>Daily dive</h3><span class="soft">${nice(n)}</span></div><span class="soft" style="text-align:right">${st?`${st}-day streak`:'No streak yet'}</span></div>
- ${d?`<div class="bar"><div class="num" style="font-size:46px;color:var(--cy)">${fmt(d.s*10)}m</div><button data-a="day" data-v="${n}">See results</button></div>`:`<button class="go big" data-a="daily">▼ ${r&&r.mode==='daily'&&r.day===n?`Resume at ${r.i+1}`:'Dive in'} ▼</button>`}
- ${r&&!(r.mode==='daily')?`<button class="quiet" data-a="resume">Resume ${esc(r.title)} (question ${r.i+1})</button>`:''}</div>
- <div class="trio">${[['focus','Focus dive','Sink while you work','sub'],['study','Study','Quizzes that repeat your misses','b3'],['league','League','Weekly round with friends','b4']].map(([a,b,c,k])=>`<button class="tile h-${a}" data-a="${a}">${spr(k)}<span><b>${b}</b><span>${c}</span></span></button>`).join('')}</div>
- <h3 class="on sec">More dives</h3><div class="menu">${[['unlimited','Unlimited','Any topic, no limit','t2'],['party','Puffer party','Pass it before it pops','puff'],['packs','Packs',`${Object.keys(PACKS).length} topics with goals`,'t3'],['archive','Archive','Past daily dives','b2'],['challenge','Challenge','Same seven, by code','t4'],['mine','My dives','Stats and buddies','t5']].map(([a,b,c,k])=>`<button class="h-${a}" data-a="${a}">${spr(k)}<span><b>${b}</b><span>${c}</span></span></button>`).join('')}</div>
- <div class="links on"><button class="ghost" data-a="how">How to play</button><button class="ghost" data-a="settings">Settings</button></div></div>`,{lift:.4,focus:false,sky:true});
+ const M=(a,b,k)=>`<button data-a="${a}">${spr(k)}<span>${b}</span></button>`;
+ page(`<div class="col wide home"><div class="hero"><h1 aria-label="Trench">${letters('TRENCH')}</h1><p class="sub">Rare sinks deep</p></div>
+ <div><div class="now2"><span>${nice(n)}</span><span>${st?`${st}-day streak`:''}</span></div>${d?`<button class="go big" data-a="day" data-v="${n}">Today: ${fmt(d.s*10)}m</button>`:`<button class="go big" data-a="daily">▼ ${r&&r.mode==='daily'&&r.day===n?`Resume at ${r.i+1}`:'Daily dive'} ▼</button>`}
+ ${r&&!(r.mode==='daily')?`<button class="ghost on" data-a="resume" style="width:100%">Resume ${esc(r.title)} (question ${r.i+1})</button>`:''}</div>
+ <div class="two">${M('focus','Focus','sub')}${M('study','Study','b3')}</div>
+ <div class="crew">${[['league','League','b4'],['unlimited','Unlimited','t2'],['party','Party','puff'],['packs','Packs','t3'],['archive','Archive','b2'],['challenge','Challenge','t4'],['mine','My dives','t5'],['settings','Settings','t0']].map(x=>M(...x)).join('')}</div></div>`,{lift:.44,focus:false,sky:true});
 }
 const streak=()=>{const n=today();return S.last!==''&&(S.last===n||S.last===n-1)?S.streak:0};
 
@@ -372,7 +375,7 @@ function mine(){
 }
 function how(){page(`<div class="col">${head('How to play')}<div class="card" style="display:grid;gap:12px"><p>You get <b>seven prompts</b> and <b>25 seconds</b> for each. Any correct answer counts, but the rarer it is, the more it scores. Every point takes you ten metres down, so a perfect dive reaches 7,000 m.</p>${TIERS.map((T,i)=>`<div class="tier"><div>${art(i)}</div><div><b class="t${i}">${T.n}</b><div class="soft" style="line-height:1.1">${T.d}</div></div><div class="pts t${i}">${T.p}</div></div>`).join('')}</div>
  <div class="card" style="display:grid;gap:10px"><h3>Good to know</h3><p><b>Wrong answers are free.</b> You can keep trying until the clock runs out. Small typos are fixed for you.</p><p><b>Sonar</b> works once a dive. It outlines a Deep Cut, and that question then pays half.</p><p><b>Turned down unfairly?</b> Open the question on the results page and accept your answer. It scores 30, and I remember it.</p><p><b>Rarity is my estimate.</b> With no server there are no live player counts, so tiers come from how well known each answer is.</p><p><b>Puffer party:</b> answer to pass the fish. Repeats are refused. If it pops on your turn you lose a life, and rare answers fill the bar that earns one back.</p></div></div>`,{sub:false,depth:600})}
-function settings(){page(`<div class="col">${head('Settings')}<div class="card"><div class="opt"><label for="s1">Sound</label><select id="s1" data-s="sound">${opts([['true','On'],['false','Off']],S.set.sound)}</select></div><div class="opt"><label for="s2">Unlimited and pack timer</label><select id="s2" data-s="time">${opts(TIMES,S.set.time)}</select></div></div>
+function settings(){page(`<div class="col">${head('Settings')}<button class="go" data-a="how">How to play</button><div class="card"><div class="opt"><label for="s1">Sound</label><select id="s1" data-s="sound">${opts([['true','On'],['false','Off']],S.set.sound)}</select></div><div class="opt"><label for="s2">Unlimited and pack timer</label><select id="s2" data-s="time">${opts(TIMES,S.set.time)}</select></div></div>
  <div class="card" style="display:grid;gap:10px"><h3>Move your progress</h3><p class="soft">Each device keeps its own scores. Copy the backup here, then paste it on the other one. Pasting replaces what is there.</p><button data-a="backup">Copy backup</button><label for="bk" class="soft">Paste a backup</label><textarea id="bk" rows="3" autocomplete="off"></textarea><button data-a="restore">Replace this device’s progress</button><div class="msg" id="bm"></div></div>
  <div class="card" style="display:grid;gap:10px"><h3>Start over</h3><button class="quiet" data-a="wipe">Erase all progress</button></div></div>`,{sub:false,depth:1200})}
 

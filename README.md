@@ -12,4 +12,4 @@ Open the site once, add it to your Home Screen, and it runs without a connection
 - `focus.js`: the focus timer. `league.js`: rounds and scores shared as codes, with no server
 - `sw.js`: offline cache. Change `V` whenever a file changes.
 
-Font: VT323 (SIL Open Font License). 3D: [three.js](https://threejs.org) r160 (MIT). Word rarity uses [wordfreq](https://github.com/rspeer/wordfreq); country data is from [world-countries](https://github.com/mledoze/countries).
+Fonts: VT323 and [Jersey 15](https://github.com/scfried/soft-type-jersey) (SIL Open Font License). 3D: [three.js](https://threejs.org) r160 (MIT). Word rarity uses [wordfreq](https://github.com/rspeer/wordfreq); country data is from [world-countries](https://github.com/mledoze/countries).
