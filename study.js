@@ -31,7 +31,11 @@ const b64=u=>{let s='';u.forEach(c=>s+=String.fromCharCode(c));return btoa(s).re
 const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function encode(p){const j=new TextEncoder().encode(JSON.stringify({id:p.id,n:p.n,q:p.q}));try{return'TRENCHPACK1:'+b64(await pipe(j,new CompressionStream('deflate-raw')))}catch(e){return'TRENCHPACK0:'+b64(j)}}
 async function decode(t){const m=String(t).replace(/\s+/g,'').match(/TRENCHPACK([01]):([\w+/=-]+)/);if(!m)return null;try{let u=un64(m[2]);if(m[1]==='1')u=await pipe(u,new DecompressionStream('deflate-raw'));return u.length>3e6?null:clean(JSON.parse(new TextDecoder().decode(u)))}catch(e){return null}}
-const add=p=>{St().packs[p.id]=p;save()};
+// a pasted pack: a code, or the JSON an AI chat wrote, with or without text around it
+async function read(t){t=String(t);if(/TRENCHPACK[01]:/.test(t))return decode(t);
+ const tries=[t,t.replace(/[“”]/g,'"').replace(/\u00a0/g,' ')];for(const x of tries)for(const [a,b] of [['{','}'],['[',']']]){const i=x.indexOf(a),j=x.lastIndexOf(b);if(i<0||j<i)continue;try{const o=JSON.parse(x.slice(i,j+1).replace(/,(\s*[}\]])/g,'$1')),p=clean(Array.isArray(o)?{q:o}:o);if(p)return p}catch(e){}}
+ return null}
+const add=p=>{St().packs[p.id]=p;save();if(window.TRENCH_MAKER)TRENCH_MAKER.saved(p)};
 const site=()=>/claude|^$/.test(location.hostname)?window.TRENCH_SITE||'':location.origin+location.pathname;
 
 // ---------- screens ----------
@@ -41,10 +45,10 @@ function study(){
  ${r?`<div class="card"><div class="bar"><div><h3>Paused</h3><span class="soft">${esc(r.name)}, question ${r.i+1} of ${r.list.length}</span></div><button class="go" data-a="sresume">Resume</button></div></div>`:''}
  ${L.map(p=>{const b=boxes(p),I=ids(p),due=I.filter(i=>b[i]&&b[i].d<=today()).length,k=mastery(p);return`<button class="pack" data-a="spack" data-v="${esc(p.id)}"><span class="bar"><b class="num">${esc(p.n)}</b><span class="soft">${due?`${due} to review`:p.drill?'Endless':`${I.length} question${I.length>1?'s':''}`}</span></span><span class="soft">Learned to ${fmt(k*7000)} of 7,000 m</span><span class="meter"><i style="width:${k*100}%"></i></span></button>`}).join('')}
  <div id="mk"></div>
- <form class="card" id="im" style="display:grid;gap:10px"><h3>Add a pack</h3><label for="pc" class="soft">Paste a pack code. It is saved on this device and works offline.</label><textarea id="pc" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button>Add pack</button><div class="msg" id="pm" role="status"></div></form>
+ <form class="card" id="im" style="display:grid;gap:10px"><h3>Add a pack</h3><label for="pc" class="soft">Paste a pack code from a friend, or the reply from your AI chat. It is saved on this device and works offline.</label><textarea id="pc" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button>Add pack</button><div class="msg" id="pm" role="status"></div></form>
  <div class="card"><div class="opt"><label for="st">Time for each question</label><select id="st" data-s="stime">${opts(TIMES,TRENCH.S.set.stime)}</select></div></div></div>`,{sub:false,depth:700+Math.min(4500,mastery(MATH)*4500)});
- $('#im').onsubmit=async e=>{e.preventDefault();const p=await decode($('#pc').value),m=$('#pm');if(!m)return;if(!p){m.className='msg bad';m.textContent='That pack code is incomplete. Copy all of it and try again.';return}add(p);pack(p.id)};
- if(window.TRENCH_MAKER)TRENCH_MAKER.button($('#mk'));
+ $('#im').onsubmit=async e=>{e.preventDefault();const p=await read($('#pc').value),m=$('#pm');if(!m)return;if(!p){m.className='msg bad';m.textContent='I can’t read that. Copy the whole code or the whole reply and try again.';return}add(p);pack(p.id)};
+ const mk=$('#mk');mk.className='card';mk.innerHTML=`<button class="go big" data-a="${window.TRENCH_MAKER?'make':'create'}">Make a pack</button><p class="soft" style="margin-top:12px">${window.TRENCH_MAKER?'From Canvas lessons, slides, photos or notes.':'From your slides with any AI chat, or by hand.'}</p>`;if(window.TRENCH_MAKER)mk.after($('#im'));
 }
 function byTopic(p){const b=boxes(p),T={};for(const i of ids(p)){const k=topicOf(p,i),t=T[k]=T[k]||{k,m:0,n:0,a:0,o:0};t.n++;if(b[i]){t.m+=Math.min(4,b[i].b);t.a+=b[i].n;t.o+=b[i].o}}return Object.values(T).map(t=>({...t,m:t.m/(t.n*4),r:t.a?t.o/t.a:null})).sort((x,y)=>(x.r??2)-(y.r??2))}
 function pack(id){
@@ -53,7 +57,49 @@ function pack(id){
  <div class="card" style="display:grid;gap:12px"><button class="go big" data-a="sgo" data-v="${esc(id)}" data-m="practice">▼ Practice ▼</button><p class="soft">Ten questions. The answer and the reason show after each one.</p>
  <div class="row"><button data-a="sgo" data-v="${esc(id)}" data-m="exam">Mock exam</button><button data-a="sgo" data-v="${esc(id)}" data-m="weak" ${weak.length?'':'disabled'}>Weak spots${weak.length?` (${weak.length})`:''}</button></div><p class="soft">A mock exam is up to 20 questions, with no feedback until the end.</p></div>
  <div class="card"><h3 style="margin-bottom:6px">Topics, weakest first</h3>${T.map(t=>`<div class="tp"><span>${esc(t.k)}</span><b style="text-align:right">${t.r===null?'new':Math.round(t.r*100)+'%'}</b><span class="meter"><i style="width:${t.m*100}%"></i></span></div>`).join('')}<p class="soft" style="margin-top:6px">The percent is first tries you got right. The bar fills as answers stick over days.</p></div>
- ${p.drill?'':`<div class="card" style="display:grid;gap:10px"><h3>Share or move this pack</h3><div class="row"><button data-a="scode" data-v="${esc(id)}">Copy pack code</button>${site()?`<button data-a="slink" data-v="${esc(id)}">Copy link</button>`:''}</div><p class="soft">Paste the code under Study on the other device. If the pack came from class material, keep it between classmates.</p><button class="quiet" data-a="sdel" data-v="${esc(id)}">Delete pack</button></div>`}</div>`,{depth:Math.round(mastery(p)*7000),lift:.26,side:true});
+ ${p.drill?'':`<div class="card" style="display:grid;gap:10px"><h3>Share or move this pack</h3><div class="row"><button data-a="scode" data-v="${esc(id)}">Copy pack code</button>${site()?`<button data-a="slink" data-v="${esc(id)}">Copy link</button>`:''}</div><p class="soft">Paste the code under Study on the other device. If the pack came from class material, keep it between classmates.</p><button data-a="sedit" data-v="${esc(id)}">Edit questions</button><button class="quiet" data-a="sdel" data-v="${esc(id)}">Delete pack</button></div>`}</div>`,{depth:Math.round(mastery(p)*7000),lift:.26,side:true});
+}
+
+// ---------- making a pack, for anyone ----------
+const PROMPT=(n,f)=>`Make a ${n}-question exam practice quiz from the slides, photos or notes I attach or paste here. If I have not given you any material yet, ask me for it first.
+
+Rules:
+- Test only what my material teaches. Write original questions with new situations and new numbers. Do not copy its sentences or exercises.
+- About half multiple choice, the rest typed numbers or short typed answers. For calculations, work each one out step by step before you write it down.
+- Every question stands alone and has one clearly correct answer. Say how to round and what unit to use.
+- Wrong choices should be believable mistakes.
+- Before you reply, solve every question again from scratch and fix or remove any that do not match.
+- Plain text only inside the questions: no Markdown and no LaTeX. Use symbols such as × ÷ ² √ ≤.
+${f?`- Focus on: ${f}\n`:''}
+Reply with one JSON code block and nothing else, in this shape:
+{"n":"short pack name","q":[
+{"q":"question","c":["correct choice","wrong","wrong","wrong"],"a":0,"w":"why it is right","k":"topic"},
+{"q":"question","n":12.5,"tol":0.05,"w":"the working","k":"topic"},
+{"q":"question","s":["accepted answer","other spelling"],"w":"why","k":"topic"}
+]}
+Always put the correct choice first; the app shuffles them. "tol" is the accepted difference for number answers. "k" is a topic of one to three words, reused across questions, with three to eight topics overall.`;
+function create(){
+ page(`<div class="col"><div class="on"><button class="ghost" data-a="study">‹ Study</button><h2>Make a pack</h2></div>
+ <div class="card" style="display:grid;gap:11px"><h3>With any AI chat</h3><p>Use Claude, ChatGPT, Gemini or any other one that can read files.</p><div class="opt" style="padding:0"><label for="cn">Questions</label><select id="cn">${opts([['15','15'],['25','25'],['40','40']],'25')}</select></div><label for="cf" class="soft">Focus on (optional)</label><input id="cf" maxlength="200" placeholder="chapters 3 to 5, formulas" autocomplete="off">
+ <p><span class="t2">1.</span> Copy the instructions.</p><button class="go" id="cp">Copy instructions</button><p><span class="t2">2.</span> Paste them in your AI chat and attach your slides, photos or notes.</p><p><span class="t2">3.</span> Copy its whole reply and paste it here.</p><textarea id="cr" rows="4" aria-label="The reply from your AI chat" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button class="go" id="ca">Add pack</button><div class="msg" id="cm" role="status"></div><p class="soft">AI can get answers wrong. If one looks off, fix it with Edit questions.</p></div>
+ <div class="card" style="display:grid;gap:10px"><h3>By hand</h3><p class="soft">Works offline. Your draft is kept if you leave.</p><button data-a="sedit" data-v="">${St().draft&&!St().draft.id?`Continue draft (${St().draft.q.length})`:'Write questions'}</button></div></div>`,{sub:false,depth:1600});
+ $('#cp').onclick=e=>copy(PROMPT($('#cn').value,$('#cf').value.trim()),e.target);
+ $('#ca').onclick=async()=>{const p=await read($('#cr').value),m=$('#cm');if(!m)return;if(!p){m.className='msg bad';m.textContent='I can’t find a quiz in that. Copy the whole reply, from the first { to the last }.';return}add(p);pack(p.id)};
+}
+const brief=q=>q.c?q.c[q.a]:q.n!=null?String(q.n):q.s.join('; ');
+function edit(id,at=-1){
+ let d=St().draft;if(id&&(!d||d.id!==id)){const p=St().packs[id];if(!p)return study();d=JSON.parse(JSON.stringify(p))}else if(!id&&(!d||d.id))d={n:'',q:[]};St().draft=d;save();
+ const q=d.q[at]||{},o=q.c?q.c.filter((_,i)=>i!==q.a):[];
+ page(`<div class="col"><div class="on"><button class="ghost" data-a="${id?'spack':'create'}" data-v="${esc(id||'')}">‹ Back</button><h2>${id?'Edit pack':'New pack'}</h2></div>
+ <div class="card" style="display:grid;gap:8px"><label for="en" class="soft">Pack name</label><input id="en" maxlength="60" value="${esc(d.n)}" autocomplete="off"></div>
+ <form class="card" id="ef" style="display:grid;gap:8px"><h3>${at<0?`Question ${d.q.length+1}`:`Change question ${at+1}`}</h3><label for="eq" class="soft">Question</label><textarea id="eq" rows="3" maxlength="700">${esc(q.q||'')}</textarea><label for="ea" class="soft">Right answer. For words, separate other accepted spellings with ;</label><input id="ea" maxlength="240" value="${esc(q.q?brief(q):'')}" autocomplete="off" autocapitalize="off"><div class="soft">Wrong choices. Leave empty for a typed answer.</div>${[0,1,2].map(i=>`<input class="ew" aria-label="Wrong choice ${i+1}" maxlength="240" value="${esc(o[i]||'')}" autocomplete="off">`).join('')}<label for="ey" class="soft">Why (optional)</label><textarea id="ey" rows="2" maxlength="900">${esc(q.w||'')}</textarea><label for="et" class="soft">Topic (optional)</label><input id="et" maxlength="50" value="${esc(q.k||(d.q.at(-1)||{}).k||'')}" autocomplete="off"><button class="go">${at<0?'Add question':'Save question'}</button><div class="msg" id="em" role="status"></div></form>
+ <button class="go big" id="es" ${d.q.length?'':'disabled'} style="animation:none">Save pack (${d.q.length})</button>
+ ${d.q.length?`<div class="card"><h3>Questions</h3><div class="srcs">${d.q.map((x,i)=>`<div><span>${i+1}. ${esc(x.q.slice(0,120))}<br><span class="t2">${esc(brief(x))}</span></span><span style="flex:none"><button class="ghost" data-a="seq" data-v="${i}">Edit</button><button class="ghost" data-a="seqx" data-v="${i}" aria-label="Delete question ${i+1}">✕</button></span></div>`).join('')}</div></div>`:''}</div>`,{sub:false,depth:1600});
+ $('#en').oninput=e=>{d.n=e.target.value;save()};
+ $('#ef').onsubmit=e=>{e.preventDefault();const v=i=>$(i).value.trim(),bad=t=>{$('#em').className='msg bad';$('#em').textContent=t},a=v('#ea'),w=[...document.querySelectorAll('.ew')].map(x=>x.value.trim()).filter(Boolean);if(!v('#eq')||!a)return bad('Add a question and its answer.');
+  const n=number(a),same=q.n!=null&&n===q.n,x=clean({q:[{q:v('#eq'),w:v('#ey'),k:v('#et'),...(w.length?{c:[a,...w],a:0}:n!==null?{n,...(same?{tol:q.tol}:{})}:{s:a.split(';')})}]});if(!x)return bad('Two choices are the same. Make each one different.');if(d.q.some((y,i)=>i!==at&&y.q===x.q[0].q))return bad('That question is already in the pack.');
+  if(at<0)d.q.push(x.q[0]);else d.q[at]=x.q[0];save();beep(620,.1,'triangle',.1);edit(id);$('#em').className='msg';$('#em').textContent=at<0?'Added.':'Saved.';$('#eq').focus({preventScroll:true})};
+ $('#es').onclick=()=>{const p=clean({...d,id:id||'p'+Date.now().toString(36)});if(!p)return;St().draft=null;add(p);pack(p.id)};
 }
 
 // ---------- a quiz ----------
@@ -123,15 +169,16 @@ function finish(){
  move(s>=85?'loop':s>=60?'jet':'sad');if(s>=60)chime(s>=85?5:3);if(s>=85&&DEEP)DEEP.hit(5);
 }
 
-Object.assign(A,{study,spack:pack,sgo:(v,b)=>{const m=b.dataset.m;if(m==='weak'&&!choose(packOf(v),'weak',10).length)return pack(v);go(v,m)},
+const did=()=>St().draft&&St().draft.id||'';
+Object.assign(A,{study,create:()=>create(),sedit:v=>edit(v),seq:v=>{edit(did(),+v);const f=$('#ef');f.scrollIntoView({block:'start'})},seqx:v=>{const d=St().draft,y=X.ui.scrollTop;d.q.splice(+v,1);edit(did());X.ui.scrollTop=y},spack:pack,sgo:(v,b)=>{const m=b.dataset.m;if(m==='weak'&&!choose(packOf(v),'weak',10).length)return pack(v);go(v,m)},
  spick:v=>{if(Q&&Q.state==='ask'){const q=Q.list[Q.i];mark(+v===q.a,q.c[+v])}},sskip:()=>Q&&mark(false,''),snext:next,sfix:fix,squit(){if(Q){Q.end=0;if(Q.state==='shown'&&Q.i>=Q.list.length)return finish();keep()}Q=null;study()},
  sresume(){Q=St().run;if(!Q)return study();Q.end=0;play()},
  scode:async(v,b)=>copy(await encode(packOf(v)),b),slink:async(v,b)=>copy(site()+'#pack='+await encode(packOf(v)),b),
- sdel(v,b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}if(window.TRENCH_MAKER)TRENCH_MAKER.removed(v);delete St().packs[v];delete St().box[v];if(St().run&&St().run.p===v)St().run=null;save();study()}});
+ sdel(v,b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}if(window.TRENCH_MAKER)TRENCH_MAKER.removed(v);delete St().packs[v];delete St().box[v];if(St().run&&St().run.p===v)St().run=null;if(did()===v)St().draft=null;save();study()}});
 addEventListener('keydown',e=>{if(!Q||e.metaKey||e.ctrlKey||e.altKey||Q.state!=='ask'||!Q.list[Q.i]?.c||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;const k='abcdef'.indexOf(e.key.toLowerCase()),n=k>=0?k:+e.key-1;const b=document.querySelector(`[data-a=spick][data-v="${n}"]`);if(b)b.click()});
 // a link that carries a pack: show it, and add it only when asked
 async function linked(){if(!location.hash.startsWith('#pack='))return;const p=await decode(location.hash.slice(6));history.replaceState(null,'',location.pathname+location.search);if(!p)return;
  page(`<div class="col">${head('Study pack','Someone shared this with you.')}<div class="card" style="display:grid;gap:12px"><h3>${esc(p.n)}</h3><p class="soft">${p.q.length} questions: ${esc([...new Set(p.q.map(q=>q.k))].slice(0,8).join(', '))}</p><button class="go big" id="ap">Add and study</button><p class="soft">It is saved in this browser. For the Home Screen app, use the pack code instead.</p></div></div>`,{depth:900,sub:false});$('#ap').onclick=()=>{add(p);pack(p.id)}}
 addEventListener('hashchange',linked);linked();
-TRENCH.study={clean,encode,decode,add,right,pack,deal,get Q(){return Q},MATH};
+TRENCH.study={clean,encode,decode,read,PROMPT,add,right,pack,deal,get Q(){return Q},MATH};
 }

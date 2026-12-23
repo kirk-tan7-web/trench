@@ -1,5 +1,5 @@
 // Keeps the whole game on the device. Change V when any file changes.
-const V='trench-3';
+const V='trench-4';
 const FILES=['./','index.html','game.js','data.js','sprites.js','three.min.js','scene3d.js','drills.js','study.js','vt323.woff2','manifest.webmanifest','icon-180.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('trench-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

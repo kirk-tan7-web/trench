@@ -22,7 +22,7 @@ body{margin:0;background:#050b16;color:var(--ink);font:400 20px/1.25 VT323,ui-mo
 #sea,#deep{width:100%;height:100%;image-rendering:pixelated}#deep,.deep #sea{display:none}.deep #deep{display:block}.deep .puff img{visibility:hidden}
 #facts{pointer-events:none;overflow:hidden}#facts span{position:absolute;color:#a9c6ea;opacity:.75;font-size:17px;white-space:nowrap;left:10px}#facts span:nth-child(even){left:auto;right:10px}#facts .z{color:var(--cy);opacity:1;font-size:20px}
 #crt{pointer-events:none;background:repeating-linear-gradient(0deg,rgba(2,8,20,.17) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 62%,rgba(2,6,16,.42));z-index:5}
-#crt.zap{animation:zap .28s steps(3)}
+#crt.zap{animation:zap .3s ease-out}
 #edge{pointer-events:none;box-shadow:inset 0 0 70px 14px #ff3b4e;opacity:0;z-index:4}#edge.danger{animation:throb .55s ease-in-out infinite}
 #ui{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
 .col{max-width:600px;margin:0 auto;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
@@ -101,13 +101,13 @@ input::placeholder{color:#7d93b8}input:focus{outline:0;border-color:var(--cy);bo
 .shake{animation:shake .5s linear}.jolt{animation:jolt .4s linear}
 @keyframes shake{0%,100%{transform:none}14%{transform:translate(-9px,6px) rotate(-.6deg)}30%{transform:translate(10px,-5px) rotate(.5deg)}46%{transform:translate(-7px,4px) rotate(-.35deg)}62%{transform:translate(5px,-3px) rotate(.2deg)}80%{transform:translate(-3px,1px)}}
 @keyframes jolt{0%,100%{transform:none}20%{transform:translateX(-8px)}45%{transform:translateX(7px)}70%{transform:translateX(-4px)}88%{transform:translateX(2px)}}
-@keyframes zap{0%{opacity:1;background-color:rgba(200,240,255,.35)}33%{transform:translateY(2px)}66%{opacity:.6;transform:translateY(-1px)}}
+@keyframes zap{0%{background-color:rgba(140,200,230,.1)}}
 @keyframes throb{50%{opacity:.65}}
 @keyframes flick{0%,93%,95.5%,100%{opacity:1}93.6%{opacity:.7}95%{opacity:.6}}
 @keyframes bob{50%{transform:perspective(400px) translateY(-9px) rotateY(16deg)}}@keyframes dip{50%{transform:translateY(5px)}}@keyframes icon{50%{transform:translateY(-8px)}}@keyframes dot{50%{transform:scale(1.35)}}
 @keyframes crank{45%{transform:translateY(3px) scale(1.06)}}@keyframes slam{35%{transform:scale(1.4) rotate(-2deg);color:var(--gd)}}
 @keyframes cardin{0%{opacity:0;transform:perspective(900px) translateY(90px) rotateX(-55deg) scale(.86)}}@keyframes spin{0%{transform:perspective(500px) rotateY(-540deg) scale(.2)}70%{transform:perspective(500px) rotateY(20deg) scale(1.15)}}@keyframes rise{0%{opacity:0;transform:translateY(30px)}}@keyframes banner{0%{opacity:0;transform:perspective(900px) rotateX(70deg) scale(.5)}}
-@keyframes flash{0%{filter:brightness(3)}}@keyframes rope{0%{transform:scaleY(0)}}@keyframes sink{0%{transform:none}100%{transform:translateY(var(--to))}}
+@keyframes flash{0%{filter:brightness(1.5)}}@keyframes rope{0%{transform:scaleY(0)}}@keyframes sink{0%{transform:none}100%{transform:translateY(var(--to))}}
 @keyframes gold{0%,100%{box-shadow:0 0 0 3px var(--gd),0 0 26px rgba(255,209,102,.5)}50%{box-shadow:0 0 0 3px #ffe9a8,0 0 60px rgba(255,209,102,.9)}}
 @keyframes bit{0%{transform:none}100%{transform:translate(var(--x),var(--y)) rotate(200deg);opacity:0}}
 @media(min-width:900px){.menu{grid-template-columns:repeat(3,minmax(0,1fr))}.col.wide{max-width:780px}}

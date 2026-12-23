@@ -146,7 +146,7 @@ const put=(k,x,y,flip,rot=0,sx=1,sy=1,a=1)=>{const m=IMG[k];if(!m.width)return;c
 // the 3D scene (scene3d.js): work out where the submarine sits on this screen, then draw
 function deepFrame(t,dt){
  const seen=seenH(),kb=seen<vh-120,up=!!$('#stage.up'),small=side&&vw<1000,wide=vw>1000;
- const sx=vw*(wide?.86:small?.8:sky?.62:.5),sy=small?Math.max(96,vh*.11):kb?seen-58:vh*(sky?lift*.86:lift),px=small?112:wide?235:Math.min(250,vw*(sky?.44:.46));
+ const sx=vw*(wide?.86:small?.8:sky?.62:.5),sy=small?Math.max(96,vh*.11):kb?seen-58:vh*(sky?lift*.86:lift),px=small?84:wide?(sky?170:138):Math.min(170,vw*(sky?.36:.29));
  let mv=[0,0,0,1,1],ap=0;if(act){const p=(performance.now()/1000-act.t)/MOVES[act.n][0];if(p>=1)act=null;else{ap=Math.max(0,p);mv=tween(ap,MOVES[act.n][1]);if(act.n==='loop'||act.n==='punch')mv[2]=act.n==='loop'?0:mv[2]}}
  let puff=null;if(P&&!P.pause){const e=$('#pf');if(e){const b=e.getBoundingClientRect(),k=Math.min(1,P.age/24000);puff={x:b.left+b.width/2,y:b.top+b.height/2,r:Math.min(b.height,vw)*(.2+.2*k),k}}}
  DEEP.frame({t,dt,at:depth+off,calm,sx,sy,px,vw,vh,sky,show,mv,act:act&&act.n,ap,buddy:S.buddy,dive:!!fall,tier:fall?fall.tier:0,puff});
@@ -239,7 +239,7 @@ function play(){
  <div class="card ask" id="qc"><div class="timer" id="tm"><i></i></div><div class="prompt" id="pr"></div>
  <form class="ans" id="fm"><input id="in" aria-label="Your answer" placeholder="type an answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="70"><button class="go" id="dv">Dive</button></form>
  <div class="bar" id="mid"><div class="msg" id="ms"></div><div style="flex:none"><button class="ghost" type="button" data-a="sonar" id="so">Sonar</button><button class="ghost" type="button" data-a="skip" id="sk">Skip</button></div></div></div>
- <div id="stage"></div></div>`,{lift:.7,depth:deep(),focus:false,labels:true});
+ <div id="stage"></div></div>`,{lift:.8,depth:deep(),focus:false,labels:true});
  $('#dep').dataset.v=total()*10;$('#dep').textContent=fmt(total()*10)+'m';
  $('#fm').onsubmit=e=>{e.preventDefault();G.state==='ask'?answer():G.state==='shown'&&next()};
  ask();
