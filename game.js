@@ -119,9 +119,11 @@ const beep=(f,d=.12,type='sine',v=.12,to)=>{if(!S.set.sound)return;try{ac=ac||ne
 const chime=t=>[0,1,2,3,4,5].slice(0,t+1).forEach((_,i)=>setTimeout(()=>beep(330*Math.pow(1.2,i),.22,'triangle',.14),i*75));
 
 // ---------- sprites ----------
+const DEEP=window.DEEP;
 const IMG={};for(const k in SPR){IMG[k]=new Image();IMG[k].src=SPR[k]}
-const spr=k=>`<img src="${SPR[k]}" alt="">`, art=t=>spr('t'+t);
-const rig=$('#rig'),DEEP=window.DEEP;document.body.classList.toggle('deep',!!DEEP);
+const CLEAR='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const spr=k=>{const s=DEEP&&DEEP.icon(k);return s?`<img class="s3" src="${CLEAR}" alt="" style="background-image:url(${s});--dl:-${(Math.random()*4).toFixed(1)}s">`:`<img src="${SPR[k]}" alt="">`}, art=t=>spr('t'+t);
+const rig=$('#rig');document.body.classList.toggle('deep',!!DEEP);
 const fx=(el,c)=>{if(!el||calm)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);el.addEventListener('animationend',e=>{if(e.target===el)el.classList.remove(c)},{once:true})};
 const burst=(el,cols,n=22)=>{if(calm||!el)return;for(let i=0;i<n;i++){const b=document.createElement('i'),a=Math.random()*6.3,d=60+Math.random()*150,s=6+Math.floor(Math.random()*3)*4;b.className='boom';b.style.cssText=`width:${s}px;height:${s}px;background:${pick(cols)};--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;animation:bit ${.5+Math.random()*.5}s cubic-bezier(.1,.7,.4,1) forwards`;el.appendChild(b);setTimeout(()=>b.remove(),1100)}};
 
@@ -146,11 +148,11 @@ const put=(k,x,y,flip,rot=0,sx=1,sy=1,a=1)=>{const m=IMG[k];if(!m.width)return;c
 // the 3D scene (scene3d.js): work out where the submarine sits on this screen, then draw
 function deepFrame(t,dt){
  const seen=seenH(),kb=seen<vh-120,up=!!$('#stage.up'),small=side&&vw<1000,wide=vw>1000;
- const sx=vw*(wide?.86:small?.8:sky?.62:.5),sy=small?Math.max(96,vh*.11):kb?seen-58:vh*(sky?lift*.86:lift),px=small?84:wide?(sky?170:138):Math.min(170,vw*(sky?.36:.29));
+ const sx=vw*(wide?.13:small?.8:sky?.34:.36),sy=small?Math.max(96,vh*.11):kb?seen-58:vh*(sky?lift*.86:lift),px=small?84:wide?(sky?170:138):Math.min(170,vw*(sky?.36:.29));
  let mv=[0,0,0,1,1],ap=0;if(act){const p=(performance.now()/1000-act.t)/MOVES[act.n][0];if(p>=1)act=null;else{ap=Math.max(0,p);mv=tween(ap,MOVES[act.n][1]);if(act.n==='loop'||act.n==='punch')mv[2]=act.n==='loop'?0:mv[2]}}
  let puff=null;if(P&&!P.pause){const e=$('#pf');if(e){const b=e.getBoundingClientRect(),k=Math.min(1,P.age/24000);puff={x:b.left+b.width/2,y:b.top+b.height/2,r:Math.min(b.height,vw)*(.2+.2*k),k}}}
- DEEP.frame({t,dt,at:depth+off,calm,sx,sy,px,vw,vh,sky,show,mv,act:act&&act.n,ap,buddy:S.buddy,dive:!!fall,tier:fall?fall.tier:0,puff});
- const mpp=2300/vh,top=depth+off-sy*mpp;for(let i=0;i<FACTS.length;i++){const y=(FACTS[i][0]+off-top)/mpp,e=fb.children[i],v=labels&&y>130&&y<vh+20&&(vw>=900||!up&&Math.abs(y+10-sy)>70);e.style.visibility=v?'':'hidden';if(v)e.style.transform=`translateY(${Math.round(y)}px)`}
+ DEEP.frame({flip:small,t,dt,at:depth+off,calm,sx,sy,px,vw,vh,sky,show,mv,act:act&&act.n,ap,buddy:S.buddy,dive:!!fall,tier:fall?fall.tier:0,puff});
+ const mpp=2300/vh,top=depth+off-sy*mpp;for(let i=0;i<FACTS.length;i++){const y=(FACTS[i][0]+off-top)/mpp,e=fb.children[i],v=labels&&y>130&&y<vh+20&&(Math.abs(y+10-sy)>70||wide&&i%2>0)&&(vw>=900||!up);e.style.visibility=v?'':'hidden';if(v)e.style.transform=`translateY(${Math.round(y)}px)`}
  requestAnimationFrame(frame);
 }
 // submarine moves: seconds, then keyframes of [time, dx, dy, rotation, scaleX, scaleY]
@@ -182,7 +184,7 @@ function frame(ms){
   const X=Math.round(W*.8),Y=sun-Math.round(H*.24),R=Math.max(9,Math.round(Math.min(W,H)*.075));
   for(const [c,q] of [['#fff2b8',R],['#ffd166',R-2]]){cx.fillStyle=c;for(let i=-q;i<=q;i++){const w=Math.floor(Math.sqrt(q*q-i*i));cx.fillRect(X-w,Y+i,w*2,1)}}
   for(const c of CL){const x=(c.x*W+t*1.6*c.s)%(W+60)-50,y=sun-H*.4+c.y*H*.7;for(const [i,h] of c.b){const a=Math.round(x+i*c.s),w=Math.ceil(5*c.s);cx.fillStyle='#fff';cx.fillRect(a,Math.round(y-h),w,h);cx.fillStyle='#c7dff2';cx.fillRect(a,Math.round(y-2),w,2)}}
-  put('boat',W*.17,sun-9+Math.round(Math.sin(t*1.2)),0,Math.sin(t*1.1)*.05);
+  put('boat',W*.84,sun-9+Math.round(Math.sin(t*1.2)),0,Math.sin(t*1.1)*.05);
  }
  if(sun>-4&&sun<H)for(let x=0;x<W;x+=4){const h=Math.round(Math.sin(x*.11+Math.floor(t*5)*.6)*1.4);cx.fillStyle='#d9f6ff';cx.fillRect(x,sun+h,4,1);cx.fillStyle='#7fd6f2';cx.fillRect(x,sun+h+1,4,2)}
  for(const s of swim){s.x+=s.v*dt;if(s.x>1.25)s.x=-.25;if(s.x<-.25)s.x=1.25;const y=(s.d+off*.9-top)/mpp;if(y<sun+12||y<-30||y>H+30)continue;put(s.k,s.x*W,y+Math.sin(t*1.5+s.d)*2,s.v<0,0,1,1,.8)}
@@ -190,7 +192,7 @@ function frame(ms){
  if(bed<H){for(let x=0;x<W;x+=2){const h=Math.round(Math.sin(x*.045)*6+Math.sin(x*.19)*2);cx.fillStyle='#0c1c38';cx.fillRect(x,bed+h,2,H);cx.fillStyle='#24426e';cx.fillRect(x,bed+h,2,1)}
   cx.fillStyle='#173b4e';for(let i=0;i<9;i++){const x=Math.round(W*(i+.4)/9);for(let k=0;k<14+i*5%11;k++)cx.fillRect(x+Math.round(Math.sin(k*.5+t*1.5+i)*1.6),bed-k*2,2,2)}}
  const staged=!!$('#stage.up'),small=side&&vw<1000,k=small?.62:1,seen=seenH()/PX,kb=seen<H-40;
- const sx=W*(vw>1000?.86:small?.82:sky?.66:.5),sy=(small?Math.max(26,H*.1):kb?seen-19:H*(sky?lift*.84:lift))+Math.round(Math.sin(t*1.6)*2);
+ const sx=W*(vw>1000?.13:small?.82:sky?.4:.38),sy=(small?Math.max(26,H*.1):kb?seen-19:H*(sky?lift*.84:lift))+Math.round(Math.sin(t*1.6)*2);
  if(show){
   if(at/max>.28&&!small){cx.fillStyle='rgba(255,246,190,.13)';for(let i=0;i<4;i++){cx.beginPath();cx.moveTo(sx+20,sy-2);cx.lineTo(sx+44+i*26,sy-7-i*7);cx.lineTo(sx+44+i*26,sy+11+i*8);cx.lineTo(sx+20,sy+5);cx.fill()}}
   let mv=[0,0,calm?0:Math.max(-.12,Math.min(.35,(goal-depth)/2600)),1,1];
