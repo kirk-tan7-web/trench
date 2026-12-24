@@ -56,12 +56,9 @@ for f in ('bank1.txt','bank2.txt','bank3.txt'):
                 al=[x for x in n[1:] if norm(x) not in seen and (norm(x)==k or norm(x) not in prim)]
                 seen.add(k); seen.update(map(norm,al)); o.append('='.join([n[0]]+al))
             out.append(o)
-        pool=out[5] or out[4]
-        if len(pool)>4 or not out[5]:
-            k=min(4,max(1,len(pool)//3)); st=len(pool)/k; top=[pool[int(st*i+st/2)] for i in range(k)]
-            rest=[x for x in pool if x not in top]
-            out[4]=(out[4]+rest) if out[5] else rest
-            out[5]=top
+        if not out[5]:            # rarify.py settles the rarest group from data; this is only the starting order
+            k=min(4,max(1,len(out[4])//3)); st=len(out[4])/k; out[5]=[out[4][int(st*i+st/2)] for i in range(k)]
+            out[4]=[x for x in out[4] if x not in out[5]]
         out=[','.join(o) for o in out]
         Q.append({'k':pack,'p':p.strip(),'a':out})
 if X: print('NO SUCH PROMPT',list(X))
@@ -164,4 +161,4 @@ cnt=collections.Counter(q['k'] for q in Q); print(cnt,sum(cnt.values()), sum(a.c
 for q in Q:
     if 'a' in q:
         z=[a.count(',')+1 if a else 0 for a in q['a']]
-        if not z[5] or not z[0] or z[5]>4 or sum(z)<9: print('CHECK',q['p'],z)
+        if not z[5] or not z[0] or sum(z)<9: print('CHECK',q['p'],z)

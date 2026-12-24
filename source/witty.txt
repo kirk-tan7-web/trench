@@ -1,0 +1,96 @@
+# True but cheeky answers. They count, for fewer points than any other. prompt :: answers
+Name something in a pencil case :: air,dust,nothing,pencil shavings=shavings,lint,crumbs,a zipper=zipper=zip,empty space=space,atoms,a mess=mess,darkness,germs=bacteria,broken lead,pencils=more pencils,ink stains=stains
+Name a fruit :: a fruit salad=fruit salad,a rotten one=rotten fruit,fruit,a ripe one=ripe fruit,tomato=a tomato,plastic fruit=fake fruit,forbidden fruit,seedless fruit,a dried one=dried fruit
+Name a vegetable :: vegetable soup,frozen vegetables,a vegetable=vegetables=veggies,leftovers,salad=a salad,steamed vegetables,the one i hate
+Name a colour :: transparent=clear=invisible,rainbow=all of them,colourful=colorful,dark,light,a primary colour=primary color,my favorite=my favourite color=favorite color
+Name a piece of clothing :: laundry=dirty laundry,nothing,a sleeve=sleeve,a button=button,a pocket=pocket,lint,wrinkles,hand me downs,thread,my brothers shirt=borrowed clothes
+Name a room or space in a house :: under the bed,behind the door,air=empty space=space,the corner=corner,a room=room,inside=indoors,the fridge=fridge,the cabinet=cabinet,the floor=floor,my room=my own room
+Name a breed of dog :: good boy=a good boy=good girl,mutt=mixed breed=mongrel=aspin=askal,puppy=a puppy,hot dog=hotdog,a loud one=loud dog,hungry dog,stray dog=stray
+Name something you find on a beach :: air,water,the sun=sun=sunlight,sunburn,feet=footprints,trash=garbage=basura,wind,salt,more sand,the sea=sea=ocean,sky=the sky,parking=parking lot,germs
+Name a board game :: a broken one,an unfinished one,the one with missing pieces=missing pieces
+Name a musical instrument :: air guitar,my voice=voice,clapping=hands=claps,a pot=pots and pans=pots,my stomach=stomach
+Name a type of pasta :: leftovers=leftover pasta,instant noodles,cooked pasta=cooked,dry pasta=dry,burnt pasta,wet pasta,overcooked pasta=overcooked,cold pasta,free pasta
+Name a type of cheese :: grated cheese=grated,melted cheese=melted,expired cheese=expired=moldy cheese,sliced cheese=cheese slices,say cheese,cheesecake,free cheese,vegan cheese=fake cheese,mac and cheese
+Name a herb or spice :: dust,the secret ingredient=secret ingredient,leaves,dried leaves,mystery spice=mystery powder
+Name a type of nut or edible seed :: mixed nuts,a seed=seeds,squirrel food,peanut butter
+Name an ice cream flavour :: cold,melted=melted ice cream,free=free ice cream,ice=plain ice,milk=plain milk,sugar=sweet,all of them,brain freeze,frozen
+Name a hot or cold drink without alcohol :: tap water,ice=melted ice,hot water,cold water,tears,rain=rain water,soup,saliva=spit,free water=service water,yesterdays coffee,more water
+Name a type of bread :: toast=burnt toast,crumbs=bread crumbs,sliced bread,moldy bread=expired bread,stale bread,free bread,dough,crust,gingerbread,shortbread
+Name a type of tree :: family tree,dead tree,christmas tree,a tall one=tall tree,decision tree,plastic tree=fake tree,tree house
+Name a flower :: dead flower=wilted flower,plastic flower=fake flower,a weed=weeds=weed,a bouquet=bouquet,wild flower=wildflower,stolen flower
+Name a type of dance :: bad dancing=bad dance,the potty dance=pee dance,standing still=not dancing,walking,falling=tripping,happy dance,nodding,swaying=sway,the awkward one=awkward dance
+Name a job in a hospital :: patient=being a patient,visitor=visiting,waiting=waiting in line,sleeping,paying the bill=paying,getting better,being born,worrying=worried relative
+Name a sport or game played with a ball :: catch,fetch,ball,juggling,fidgeting,chasing it=chasing the ball,breaking windows,throwing=throwing it,crumpled paper=paper toss
+Name a big cat or wild cat :: a fat cat=fat cat=fat house cat,angry cat=an angry cat,hungry cat,garfield,my cat=our cat,stray cat=a stray cat,a kitten=kitten,copycat
+Name a mammal that lives in the sea :: swimmer=a swimmer=human=humans=people,sailor=sailors,a diver=diver=scuba diver,surfer=a surfer,mermaid=a mermaid,ship cat,a lost cow
+Name a bird that cannot fly :: fried chicken=roast chicken=chicken nuggets,a dead bird=dead bird,an egg=egg=eggs,a caged bird=caged bird,big bird,a tired bird=tired bird=sleeping bird,rubber duck,baby bird=chick,paper crane
+Name a bird of prey or scavenging bird :: hungry bird=a hungry bird,angry bird=angry birds,seagull stealing fries=seagull,a chicken eating chicken,plane=an airplane,drone=a drone
+Name a reptile :: rubber snake=toy snake,a cold one=cold blooded,ninja turtle=ninja turtles
+Name an insect :: a dead one=dead insect,the one in my room,flying ipis=flying cockroach,a bug=bugs
+Name a shark :: baby shark,a hungry one=hungry shark,a big one=big shark,mommy shark=mama shark,daddy shark,grandma shark=grandpa shark
+Name a fish that is not a shark :: fish fingers=fish sticks,canned fish=sardines in a can,dead fish,fried fish,fish ball=fishball,the one that got away,small fish,big fish,dinner
+Name an animal native to Australia :: australians=people=humans=an australian,something deadly=a deadly one,something venomous,flies,upside down animals=upside down cow
+Name a dinosaur or prehistoric reptile :: a dead one=extinct one=dead dinosaur,a fossil=fossil=bones,chicken=dino nuggets=dinosaur nuggets,barney,a big one,baby dinosaur=egg
+Name a farm animal :: flies=a fly,rats=rat,an egg=egg=eggs,a loud one,worm=worms
+Name a word for a group of animals :: animals,a lot=many=lots,zoo=a zoo,a group=group,family,too many,a crowd=crowd,friends
+Name a chemical element :: surprise=element of surprise,an atom=atom=atoms
+Name an element whose symbol starts with a different letter from its English name :: a confusing one=confusing,a latin one=latin one
+Name a bone in the human body :: broken bone=a broken one,the hard one=a hard one,backbone,chicken bone,all of them,a small one=small bone,a big one=big bone,milk
+Name an organ in the human body :: a donated one=donated organ,all of them,the left one,the squishy one,a working one,a healthy one
+Name a scientist :: a mad one=mad scientist=a mad scientist,rick sanchez,dexter,my teacher=science teacher,an old one=old scientist,a smart one=smart person,bill nye the science guy,a tired one,someone in a lab coat
+Name something in the solar system :: air,you=me=us=myself=i,nothing=empty space=space,my house=house=home,trash=space trash=space junk,traffic,the philippines=philippines,this phone=phone=my phone=ipad,light=sunlight,gravity,homework,dust=rocks=rock,water,gas,everyone=people=humans,darkness=dark
+Name a constellation, zodiac ones included :: dots=some dots,stars=a bunch of stars,my zodiac sign=my sign
+Name a phobia :: fear=being scared=scared,mondays=fear of mondays,homework=fear of homework,exams=fear of exams,fear of missing out=fomo
+Name an SI or everyday unit of measurement :: a lot=lots,a bit=little bit=a little bit,banana=bananas=a banana,a pinch=pinch,one=1,five more minutes=5 more minutes,too much=too many,a handful=handful
+Name a programming language :: bad code=broken code,binary=ones and zeros=1s and 0s
+Name a rock, mineral or gemstone :: a rock=rock=stone=a stone,dwayne johnson=the rock,pebble=a pebble=pebbles,kidney stone=kidney stones,a fake one=fake diamond=plastic,a big one=boulder,ice=ice cube
+Name a type of doctor or medical specialist :: a rich one=rich doctor,a good one=good doctor,a tired one=tired doctor,a late one,witch doctor
+Name an animated character from any film or series :: a drawing=drawing,the one that moves=moving,the villain=villain,the main character=main character,the sidekick=sidekick,a talking animal=talking animal
+Name a footballer, past or present :: the goalkeeper=goalkeeper=goalie,the one who dives,the one on the bench=benchwarmer,number 10,the captain=captain,the injured one=injured
+Name an NBA player, past or present :: a tall one=tall guy=a tall guy,the one on the bench=benchwarmer,the center=center,the captain,a rich one=millionaire,number 23
+Name a boxer, past or present :: a dog=boxer dog,the loser=loser,the winner=winner,the one who got hit
+Name a martial art or combat sport :: sibling fights=fighting my sibling,pillow fight=pillow fighting,thumb war=thumb wrestling,slippers=tsinelas,slapping=slap,snowball fight
+Name a Summer Olympic sport :: watching=watching tv,sweating,walking
+Name a Winter Olympic sport or event :: shivering,falling=slipping=falling down
+Name a Beatles song :: a good one=an old one=old song,the famous one,the one with the la la la=na na na
+Name a rock band :: a loud one=loud band,actual rocks=rocks,garage band=garageband,one with a drummer,my cousins band
+Name a genre of music :: noise=loud,good music=good,bad music=bad,sad songs=sad,karaoke=videoke,elevator music,shower singing,my playlist,royalty free
+Name a classical composer :: a dead one=dead=dead guy,one with a wig=wig,a deaf one,an old one=old man,a european one
+Name a song or rhyme for young children :: a loud one,the annoying one=annoying one,the alphabet=alphabet,baby shark again
+Name a region or province of the Philippines :: home=my home=hometown,our province=my province=probinsya,the far one=malayo,where my lola lives
+Name a Filipino dish (main or savoury) :: rice=kanin=just rice,ulam,leftovers=tira=bahaw,more rice=extra rice=unli rice,noodles,egg and rice,whatever mom cooks=luto ni mama=mamas cooking,burnt rice=tutong
+Name a Filipino dessert, kakanin or sweet snack :: sugar=asukal,condensed milk,more dessert,ice cream=sorbetes tub with frozen fish,leftover fruit salad,the ice cream tub with fish=empty ice cream tub
+Name a Jollibee or Philippine fast-food menu item :: rice,extra rice,gravy=extra gravy=unli gravy,ice=cup of ice,ketchup=free ketchup,tissue=napkin=tissues,water=free water=service water,straw=a straw,a toy=toy
+Name something you find in a sari-sari store :: air,tindera=ate=the owner=owner=aling nena,tambay=tambays,utang=credit=debt,cat=a cat=pusa,gossip=chismis=tsismis,no change=walang barya,dust,coins=barya=change,plastic=plastic bag,a sign=sign,flies=langaw,bukas na utang=bukas na ang utang
+Name a national symbol or hero of the Philippines :: mom=mama=nanay,ofw=ofws=an ofw,teachers=my teacher=teacher,jeepney driver,rice,traffic,the flag=flag=watawat,slippers=tsinelas,jollibee
+Name a Philippine company or brand :: my business=our family business=family business,sari sari store,an expensive one,the one with traffic outside
+Name a river :: a wet one=wet=water,crying a river=cry me a river,flood=baha=a flooded street,a long one=long river,a dirty one,the creek=creek=a creek
+Name a mountain or volcano :: laundry=pile of laundry=mountain of laundry,homework=pile of homework,a tall one=tall=big one,baking soda volcano=science project,a hill=hill
+Name a sea, gulf, bay or strait :: the big blue one=big one,a salty one=salty=salt water,ocean=the ocean,water
+Name a desert :: a dry one=dry=sand,hot one=a hot one=hot
+Name a famous landmark or tourist attraction :: the gift shop=gift shop,the bathroom=bathroom=toilet=cr,the parking lot=parking lot=parking,my house=our house,the airport=airport,the long line=long line=line=queue,the entrance=entrance
+Name a currency used by a country today :: money=cash,credit=credit card=gcash,coins=coin,iou=utang,barya=loose change,an expensive one
+Name a superhero :: my mom=mom=mama=nanay=mother,my dad=dad=papa,nurses=nurse=doctors,teachers=my teacher=teacher,delivery rider=grab driver,a caped one
+Name a video game or game series :: the one i cant afford=expensive one,a pirated one=cracked game,snake on a nokia,the free one=free game,a lagging one=lag
+Name a famous painting or artwork :: my doodle=doodle=doodles,finger painting,wall paint=painted wall,paint,a blank canvas=blank canvas,stick figure=stickman,banana on a wall=banana,kids drawing=fridge drawing,graffiti=vandalism
+Name a language spoken natively by at least a million people :: body language,love language=love,bad english,sign language,swearing=cursing=mura,baby talk
+Name a social media app or website :: gossip=chismis=tsismis,the group chat=group chat=gc,email,facetime,real life=talking=talking in person,texting=text
+Name a car brand :: an expensive one=expensive,a broken one=broken=second hand,hot wheels,a fast one=fast,a red one=red car,toy car,jeepney=jeep ni manong,my dads=my dads car,grab
+Name a clothing, shoe or fashion brand :: ukay=ukay ukay=thrift shop=thrifted,hand me downs,a fake one=fake=class a=imitation,no brand=unbranded,expensive=an expensive one,divisoria=greenhills=tiangge,free shirt=giveaway shirt=event shirt
+Name a planet, moon, city or place from fiction :: my dream house=my dreams,no traffic edsa=edsa without traffic,my future=five minutes away=on the way
+Name an anime or manga series :: the long one=a long one,one with a tournament arc=tournament arc,one with a talking animal,an unfinished one,filler=filler episodes,one with a school
+Name a historical empire, dynasty or ancient civilisation :: a fallen one=fallen empire=dead empire,the evil one=evil empire,the galactic empire=galactic empire,a big one
+Name a food you'd find at a birthday party :: free food=food,leftovers,crumbs,sugar,someone elses food,the last slice,birthday food,takeout for later=balot=takeout,candle wax=candles=wax,ice,more cake
+Name something you'd pack for the airport or a trip :: air,clothes i wont wear,too much=too many clothes=too much stuff,anxiety=stress=excitement,food for the trip=baon,nothing,pasalubong,a bag=bag,a smaller bag=another bag,patience,my whole room,lint,myself=me
+Name something people are afraid of :: mondays=monday,grades=my grades,mom=my mom=mama=angry mom,full name=being called by my full name,low battery=1 percent battery,group work=groupwork,bills,no wifi=no signal,ex=my ex=seeing my ex,phone calls=calls,seen=being seen zoned=seenzoned,nothing
+Name a four-legged animal that lives in Africa :: a dog=dog=dogs,a cat=cat=cats,table=a table=a chair=chair,two people=two humans,a slow one=slow one,a hungry one=hungry one,a fast one
+Name a solo singer known by a single name :: me=myself,mom=my mom,someone in the shower=shower singer,anonymous,happy birthday singer
+Name a Filipino mythological creature or deity :: on time person=someone on time=on time filipino,edsa without traffic,the monster under my bed
+Name a university in the Philippines :: an expensive one,the far one=far one,my dream school=dream school,the one with long lines=long lines,a hot classroom one
+Name an island of the Philippines :: a small one=small island,a pretty one=beautiful one,traffic island=center island,an underwater one=one that disappears at high tide,where we got rained on
+Name a Filipino celebrity, singer or actor :: my cousin=cousin,my neighbor=neighbor,tito with a microphone=videoke tito=tito,vlogger=a vlogger,politician=a politician=senator
+Name an Olympian who has won at least one medal :: the winner=winner=gold medalist,third place=bronze medalist,second place=silver medalist,a fast one=fast runner,someone who cried=crying athlete
+Name a gymnastics, athletics or track event :: falling=tripping,stretching=warm up,running late=running,sweating,watching,catching the bus=chasing a jeep=running after the bus
+Name a religion or belief system :: not believing=none=no religion,believing in yourself=myself
+Name a wonder of the world, ancient or new :: an old one=ancient one,a new one=new one
+Name a horror film :: a dark one=dark movie,the sequel=a sequel

@@ -56,10 +56,12 @@ const sing=s=>s.replace(/ies$/,'y').replace(/(ch|sh|x|ss|o)es$/,'$1').replace(/(
 const all=BANK.map((_,i)=>i);
 let W1=null,W2=null;
 const boards={};
+// A list is six groups, most expected to rarest. Inside a group: "=" adds spellings, "=*" a name in another language (matched
+// exactly, never guessed at), "~JP41" the answer's home country and how well known it is there and in the Philippines, 0 to 5.
 function board(i){
  if(boards[i])return boards[i];
- const q=BANK[i],b={list:[],map:new Map(),loose:new Map(),word:!!q.r};
- const put=(n,t,alias)=>{const id=b.list.length;b.list.push({n,t});for(const a of [n,...alias]){const k=norm(a);if(!b.map.has(k))b.map.set(k,id)}};
+ const q=BANK[i],b={list:[],map:new Map(),loose:new Map(),alike:new Map(),word:!!q.r};
+ const put=(n,t,alias,o)=>{const id=b.list.length;b.list.push({n,t,...o});for(const a of [n,...alias]){const far=a[0]==='*',k=norm(a);if(k&&!b.map.has(k))b.map.set(k,id);if(far){const s=k.replace(/ /g,'');if(s&&!b.alike.has(s))b.alike.set(s,id)}else if(!b.word){const l=slim(k);for(const v of [l,sing(l)])if(v&&!b.loose.has(v))b.loose.set(v,id);const w=k.split(' ');if(w.length>1&&w.length<6){const o=w.sort().join(' ');if(!b.alike.has(o))b.alike.set(o,id)}}}};
  if(q.r){
   W1=W1||WORDS.split(' ');W2=W2||WORDS2.split(' ');
   const re=q.r==='PAL'?null:new RegExp(q.r),ok=w=>re?re.test(w):w===[...w].reverse().join('');
@@ -68,10 +70,8 @@ function board(i){
   m.forEach((w,j)=>put(w,j<c[0]?0:j<c[2]?2:j<c[3]?3:j<c[4]?4:5,[]));
   W2.filter(ok).forEach(w=>put(w,4,[]));b.ranked=n;
  }else{
-  // a seventh group holds valid but obscure answers: they score as a Deep Cut and are never given as hints
-  let main=0;q.a.forEach((g,t)=>{if(t<6||!main)main=t<6?0:b.list.length;g&&g.split(',').forEach(e=>{const [n,...al]=e.split('=');put(n,t<6?t:4,al)})});
-  for(const [k,id] of b.map)for(const v of [slim(k),sing(slim(k))])if(!b.loose.has(v))b.loose.set(v,id);
-  b.ranked=main||b.list.length;
+  q.a.forEach((g,t)=>g&&g.split(',').forEach(e=>{const [m,...al]=e.split('='),[n,h]=m.split('~');put(n,t,al,h?{at:h.slice(0,2),hk:+h[2],pk:+h[3]}:0)}));
+  b.ranked=b.list.length;if(q.w)q.w.split(',').forEach(e=>{const [n,...al]=e.split('=');put(n,0,al,{wit:1})});
  }
  return boards[i]=b;
 }
@@ -84,19 +84,41 @@ function dist(a,b,max){
   if(lo>max)return 9;p2=p;p=c}
  return p[b.length];
 }
-// returns {n,t,id,own} or null
+// ---------- typos: how far a typed word is from a name, where likely slips cost less than unlikely ones ----------
+const ROWS=['qwertyuiop','asdfghjkl','zxcvbnm'],KEYAT={};ROWS.forEach((r,y)=>[...r].forEach((c,x)=>KEYAT[c]=[x+[0,.25,.75][y],y]));
+const near=(a,b)=>{const p=KEYAT[a],q=KEYAT[b];return!!p&&!!q&&Math.hypot(p[0]-q[0],p[1]-q[1])<1.3};
+const VOW='aeiouy',SND=['ckq','sz','sc','gj','fv','iy','bp','dt','mn','lr','vw'];
+const swap=(a,b)=>a===b?0:/\d/.test(a+b)?3:VOW.includes(a)&&VOW.includes(b)?.6:SND.some(s=>s.includes(a)&&s.includes(b))?.7:near(a,b)?.7:1;
+function slip(a,b,max){                         // a is typed, b is the name
+ const n=a.length,m=b.length;if(Math.abs(n-m)>max/.45)return 9;let p2=null,p=[0];
+ const add=(s,j)=>s[j]===s[j-1]?.45:/[he]/.test(s[j])&&j===s.length-1?.6:s[j]==='h'?.6:VOW.includes(s[j])?.8:1;
+ for(let j=1;j<=m;j++)p[j]=p[j-1]+add(b,j-1);
+ for(let i=1;i<=n;i++){const c=[p[0]+add(a,i-1)];let lo=c[0];
+  for(let j=1;j<=m;j++){let v=Math.min(p[j]+add(a,i-1),c[j-1]+add(b,j-1),p[j-1]+swap(a[i-1],b[j-1])*(i===1&&j===1?1.4:1));
+   if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,p2[j-2]+.6);c[j]=v;if(v<lo)lo=v}
+  if(lo>max)return 9;p2=p;p=c}
+ return p[m];
+}
+// "ph" and "f", "ck" and "k" and the like sound the same, so they are leveled before measuring
+const snd=s=>s.replace(/ph/g,'f').replace(/ck/g,'k').replace(/qu/g,'kw').replace(/x/g,'ks').replace(/sch/g,'sh').replace(/tion/g,'shun').replace(/ough|augh/g,'o').replace(/^kn/,'n').replace(/^wr/,'r');
+const slack=n=>n<4?0:n===4?.8:n<7?1:n<9?1.65:n<13?2.1:2.8;
+const known=w=>{if(!known.s){W1=W1||WORDS.split(' ');known.s=new Set(W1)}return known.s.has(w)};
+// returns {n,t,id,own,near} or null. near is set when a typo was read as the answer
 function check(i,text){
  const b=board(i),k=norm(text);if(!k)return null;
- let id=b.map.get(k);
+ let id=b.map.get(k),near;
  if(id===undefined&&!b.word){
-  const s=slim(k);id=b.loose.get(s);if(id===undefined)id=b.loose.get(sing(s));
-  if(id===undefined&&s.length>=5){
-   const max=s.length>=9?2:1;let best=max+1,hit,tie=false;
-   for(const [v,x] of b.loose){const d=dist(s,v,max);if(d<best){best=d;hit=x;tie=false}else if(d===best&&d<=max&&x!==hit){const known=x<b.ranked;if(known&&hit>=b.ranked){hit=x;tie=false}else if(known===hit<b.ranked)tie=true}}
-   if(best<=max&&!tie)id=hit;
+  const s=slim(k),w=k.split(' ');id=b.loose.get(s);if(id===undefined)id=b.loose.get(sing(s));if(id===undefined)id=b.alike.get(k.replace(/ /g,''));if(id===undefined&&w.length>1)id=b.alike.get(w.slice().sort().join(' '));
+  const max=slack(s.length);
+  if(id===undefined&&max){
+   // the closest name wins only when nothing else is about as close; between near ties the best known answer wins, so a typo never earns a rarer one
+   const best=new Map(),sk=snd(s);
+   for(const [v,x] of b.loose){const L=Math.min(max,slack(v.length));if(!L)continue;let d=slip(s,v,L+.35);if(d>.5){const q=snd(v);if(sk!==s||q!==v)d=Math.min(d,slip(sk,q,L)+.35)}if(d<=L+.35&&!(best.get(x)<=d))best.set(x,d)}
+   const R=[...best].sort((p,q)=>p[1]-q[1]),top=R[0];
+   if(top&&top[1]<=max&&!(known(k)&&(s.length<7||top[1]>.7))){const tie=R.filter(r=>r[1]<=top[1]+.35).sort((p,q)=>b.list[p[0]].t-b.list[q[0]].t||p[1]-q[1]);if(tie.length<4){id=tie[0][0];near=true}}
   }
  }
- if(id!==undefined)return{...b.list[id],id};
+ if(id!==undefined)return{...b.list[id],id,near};
  if((S.learned[BANK[i].p]||[]).includes(k))return{n:text.trim(),t:2,id:'x'+k,own:true};
  return null;
 }
@@ -130,7 +152,7 @@ const chime=t=>[0,1,2,3,4,5].slice(0,t+1).forEach((_,i)=>setTimeout(()=>beep(330
 const DEEP=window.DEEP;
 const css=k=>getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim(),TC=[0,1,2,3,4,5].map(i=>css('t'+i));document.querySelector('meta[name=theme-color]').content=document.documentElement.dataset.look==='reef'?'#0c2742':'#5d534d';
 const spr=k=>{const u=DEEP&&DEEP.icon(k);return u?`<img class="s3" src="${u}" alt="" style="--dl:-${(Math.random()*6).toFixed(1)}s">`:`<svg class="dot" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="13" fill="none" stroke="${TC[k[1]]&&k[0]==='t'?TC[k[1]]:TC[3]}" stroke-width="3"/></svg>`},art=t=>spr('t'+t);
-const ICON={gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M5.6 18.4l1.9-1.9M16.5 7.5l1.9-1.9"/>',inf:'<path d="M12 12c-2-2.7-3.6-4-5.4-4a4 4 0 0 0 0 8c1.800 0 3.400-1.300 5.400-4s3.600-4 5.400-4a4 4 0 0 1 0 8c-1.800 0-3.400-1.300-5.400-4z"/>',grid:'<rect x="4" y="4" width="6.500" height="6.500" rx="2"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="2"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="2"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="2"/>',party:'<circle cx="12" cy="12" r="5"/><path d="M12 7V3.500M12 20.500V17M7 12H3.500M20.500 12H17M8.500 8.500 6 6M18 18l-2.500-2.500M8.500 15.500 6 18M18 6l-2.500 2.500"/>',cup:'<path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4.500c0 3 1.300 4.500 3.700 4.700M16 6h3.500c0 3-1.300 4.500-3.700 4.700M12 14v3.500M8.500 20h7"/>',more:'<circle cx="5.500" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18.500" cy="12" r="1"/>',clock:'<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>',book:'<path d="M12 6.500C10 5 7.500 4.500 4 4.500v13c3.500 0 6 .5 8 2 2-1.500 4.500-2 8-2v-13c-3.500 0-6 .5-8 2zM12 6.500v13"/>',cal:'<rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>',link:'<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>',chart:'<path d="M5 19V11M12 19V5M19 19v-5"/>',help:'<circle cx="12" cy="12" r="8"/><path d="M9.800 9.700a2.300 2.300 0 1 1 3.300 2.100c-.8.400-1.100.9-1.100 1.700M12 16.300v.1"/>',go:'<path d="m9 5 7 7-7 7"/>',wave:'<path d="M3 9c2 0 2.500 1.500 4.500 1.500S10 9 12 9s2.500 1.500 4.500 1.500S19 9 21 9M3 15c2 0 2.500 1.500 4.500 1.500S10 15 12 15s2.500 1.500 4.500 1.500S19 15 21 15"/>'};
+const ICON={calc:'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.500 7.500h7M9 12h.010M12 12h.010M15 12h.010M9 16h.010M12 16h.010M15 16h.010"/>',board:'<rect x="3" y="4" width="18" height="13" rx="2.500"/><path d="M7 13c2-5 3.500-5 4 0 1-2 2.500-3 5-2.500M9 21l1-4M15 21l-1-4"/>',gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M5.6 18.4l1.9-1.9M16.5 7.5l1.9-1.9"/>',inf:'<path d="M12 12c-2-2.7-3.6-4-5.4-4a4 4 0 0 0 0 8c1.800 0 3.400-1.300 5.400-4s3.600-4 5.400-4a4 4 0 0 1 0 8c-1.800 0-3.400-1.300-5.400-4z"/>',grid:'<rect x="4" y="4" width="6.500" height="6.500" rx="2"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="2"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="2"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="2"/>',party:'<circle cx="12" cy="12" r="5"/><path d="M12 7V3.500M12 20.500V17M7 12H3.500M20.500 12H17M8.500 8.500 6 6M18 18l-2.500-2.500M8.500 15.500 6 18M18 6l-2.500 2.500"/>',cup:'<path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4.500c0 3 1.300 4.500 3.700 4.700M16 6h3.500c0 3-1.300 4.500-3.700 4.700M12 14v3.500M8.500 20h7"/>',more:'<circle cx="5.500" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18.500" cy="12" r="1"/>',clock:'<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>',book:'<path d="M12 6.500C10 5 7.500 4.500 4 4.500v13c3.500 0 6 .5 8 2 2-1.500 4.500-2 8-2v-13c-3.500 0-6 .5-8 2zM12 6.500v13"/>',cal:'<rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>',link:'<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>',chart:'<path d="M5 19V11M12 19V5M19 19v-5"/>',help:'<circle cx="12" cy="12" r="8"/><path d="M9.800 9.700a2.300 2.300 0 1 1 3.300 2.100c-.8.400-1.100.9-1.100 1.700M12 16.300v.1"/>',go:'<path d="m9 5 7 7-7 7"/>',wave:'<path d="M3 9c2 0 2.500 1.500 4.500 1.500S10 9 12 9s2.500 1.500 4.500 1.500S19 9 21 9M3 15c2 0 2.500 1.500 4.500 1.500S10 15 12 15s2.500 1.500 4.500 1.500S19 15 21 15"/>'};
 const ico=k=>`<svg class="i${['go','wave','link','chart','more'].includes(k)?'':' d'}" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const LOGO='<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 5h9l4 9 4-9h9l-6.500 14.500h-13z"/><path d="M11.500 22h9L16 29z"/></svg>';
 const mtr=n=>`${fmt(n)}<small>m</small>`;
@@ -192,7 +214,7 @@ function frame(ms){
 
 // ---------- routing ----------
 let G=null,P=null,tick=0;
-const stop=()=>{clearInterval(tick);tick=0;$('#edge').className=''};
+const stop=()=>{clearInterval(tick);tick=0;$('#edge').className='';if(window.TOOLS)TOOLS.close()};
 let cranking=0;
 const crank=(el,to,ms=900)=>{const from=+(el.dataset.v||0),t0=performance.now();el.dataset.v=to;cancelAnimationFrame(cranking);let n=-1;
  const go=()=>{if(!el.isConnected)return;const p=calm?1:Math.min(1,(performance.now()-t0)/ms),s=Math.floor(p*9);el.innerHTML=mtr(Math.round((from+(to-from)*p*p)/10)*10);if(s!==n&&to!==from){n=s;fx(el,'crank');beep(190-s*9,.03,'square',.03)}if(p<1)cranking=requestAnimationFrame(go)};go()};
@@ -268,8 +290,12 @@ function sonar(){
  if(G.state!=='ask'||!G.sonar)return;G.sonar=0;G.used=true;const L=board(G.qs[G.i]).list.filter((e,x)=>e.t===4&&x<board(G.qs[G.i]).ranked),A=L.length?L:board(G.qs[G.i]).list.filter(e=>e.t>=3),e=pick(A);
  G.hint=`Deep Cut: ${e.n.split(' ').map(w=>w[0].toUpperCase()+' _'.repeat(Math.min(12,w.length-1))).join('   ')} (half points)`;$('#ms').className='msg';$('#ms').textContent=G.hint;$('#so').classList.add('hide');beep(900,.7,'sine',.12,600);save();$('#in').focus({preventScroll:true});
 }
+const WIT=5,FAMED=['hardly at all','rarely','now and then','quite often','a lot','all the time'];let places=null;
+// how well known an answer is where it comes from and in the Philippines, from what people in each country read about
+function fame(c){if(!c.at)return'';let w=c.at;try{places=places||new Intl.DisplayNames(['en'],{type:'region'});w=places.of(c.at)}catch(e){}if(/^(Philippines|United|Netherlands|Czech|Dominican Rep|Maldives|Bahamas)/.test(w))w='the '+w;
+ return`<p class="soft">${c.at==='PH'?`People in the Philippines look this up ${FAMED[c.pk]}.`:c.hk===c.pk?`People in ${esc(w)} and the Philippines both look this up ${FAMED[c.hk]}.`:`People in ${esc(w)} look this up ${FAMED[c.hk]}. In the Philippines, ${FAMED[c.pk]}.`}</p>`}
 function land(c){
- stop();const i=G.qs[G.i],T=c?TIERS[c.t]:null,s=c?Math.round(T.p*(G.used?.5:1)):0,typed=$('#in').value.trim();
+ stop();const i=G.qs[G.i],T=c?TIERS[c.t]:null,s=c?Math.round((c.wit?WIT:T.p)*(G.used?.5:1)):0,typed=$('#in').value.trim();
  const p={q:i,p:BANK[i].p,a:c?(c.own?c.n:title(c.n)):'',t:c?c.t:-1,s,tries:G.tries.slice(0,6),h:G.used?1:0};G.picks.push(p);G.state='shown';
  S.qs++;S.pts+=s;if(c)S.tiers[c.t]++;
  if(c&&c.t===5&&!S.finds.some(x=>x[0]===p.a&&x[1]===p.p))S.finds.unshift([p.a,p.p,Date.now()]);
@@ -278,7 +304,7 @@ function land(c){
  const fact=factAt(deep()),best=examples(i,5,4).filter(x=>x!==p.a);let to=c?at[c.t]*h-22:0;st.classList.toggle('tight',tight);
  st.innerHTML=TIERS.map((X,x)=>`<div class="tl t${x}" style="top:${at[x]*h}px"><span>${X.n}</span></div>`).join('')
  +(c?`<div class="rope" style="height:${to}px"></div><div class="chip t${c.t} ${gold?'gold':''}" style="--to:${to}px"><span>${esc(p.a)}</span></div>`:'')
- +`<div class="land t${c?c.t:'x'}" style="${c&&c.t>=3?'top:0':'bottom:0'}">${c?`<div class="bar"><div><h3>${T.n}</h3><b class="nm">${esc(p.a)}</b><div class="pts" style="margin-top:8px">+${s}</div></div>${art(c.t)}</div>${c.own?'<p class="soft">Counted because you taught it to me.</p>':''}`:`<h3>No answer</h3><p class="soft">You hold at ${fmt(total()*10)}m.</p>`}${best.length?`<p><span class="t5">${gold?'Also':'One in a Krillion'}:</span> ${best.map(esc).join(', ')}</p>`:''}${fact?`<p class="fact"><b>${zoneAt(deep())}</b>${esc(fact)}</p>`:''}<div class="row" style="width:100%;margin-top:4px">${G.endless?'<button class="quiet" type="button" data-a="stop">Finish</button>':''}<button class="go" type="button" data-a="next">${!G.endless&&G.i>=G.qs.length?'See results':'Next'}</button></div></div>`;
+ +`<div class="land t${c?c.t:'x'}" style="${c&&c.t>=3?'top:0':'bottom:0'}">${c?`<div class="bar"><div><h3>${c.wit?'Technically true':T.n}</h3><b class="nm">${esc(p.a)}</b><div class="pts" style="margin-top:8px">+${s}</div></div>${art(c.t)}</div>${c.own?'<p class="soft">Counted because you taught it to me.</p>':c.wit?'<p class="soft">Can’t argue with that. Fewest points in the sea.</p>':c.near?`<p class="soft">I read “${esc(typed.slice(0,40))}” as ${esc(p.a)}.</p>`:norm(typed)!==norm(c.n)&&board(i).map.has(norm(typed))&&dist(norm(typed),norm(c.n),2)>2?`<p class="soft">${esc(cap(typed.slice(0,40)))} counts as ${esc(p.a)}.</p>`:''}${fame(c)}`:`<h3>No answer</h3><p class="soft">You hold at ${fmt(total()*10)}m.</p>`}${best.length?`<p><span class="t5">${gold?'Also':'One in a Krillion'}:</span> ${best.map(esc).join(', ')}</p>`:''}${fact?`<p class="fact"><b>${zoneAt(deep())}</b>${esc(fact)}</p>`:''}<div class="row" style="width:100%;margin-top:4px">${G.endless?'<button class="quiet" type="button" data-a="stop">Finish</button>':''}<button class="go" type="button" data-a="next">${!G.endless&&G.i>=G.qs.length?'See results':'Next'}</button></div></div>`;
  if(c&&c.t>=3&&!tight){const need=st.querySelector('.land').offsetHeight+12; // keep the answer in sight below a tall card
   if(need>to){to=need;st.querySelector('.rope').style.height=to+'px';st.querySelector('.chip').style.setProperty('--to',to+'px');let y=to+22;[...st.querySelectorAll('.tl')].slice(c.t).forEach((l,x)=>{y=x?Math.max(y+42,at[c.t+x]*h):y;l.style.top=y+'px'})}}
  const reveal=()=>{
@@ -293,7 +319,7 @@ function land(c){
  const D=c&&!calm?DUR[c.t]*1000:900;if(c){drop(deep(),c.t);st.style.setProperty('--d',D+'ms');crank($('#dep'),total()*10,D);beep(520,D/1000,'sine',.09,Math.max(60,420-c.t*70));
   const L=[...st.querySelectorAll('.tl')];L.slice(0,c.t+1).forEach((l,x)=>setTimeout(()=>l.classList.add('passed'),calm?0:D*Math.pow(at[x]/at[c.t],.55)));
   setTimeout(reveal,calm?0:D+30)}else reveal();
- live(c?`${T.n}, ${s} points`:'No answer');
+ live(c?`${c.wit?'Technically true':T.n}, ${s} points`:'No answer');
 }
 function next(){beep(420,.08,'triangle',.08);ask()}
 function finish(){
@@ -367,8 +393,9 @@ function mine(){
  <div class="card"><h3>One in a Krillion finds</h3>${S.finds.length?S.finds.slice(0,60).map(f=>`<p style="margin-top:10px"><b>${esc(f[0])}</b><br><span class="soft">${esc(f[1])}</span></p>`).join(''):'<p class="soft" style="margin-top:6px">None yet. Land a 100-point answer and it is logged here for good.</p>'}</div></div>`,{lift:.24,depth:700,side:true});
 }
 function how(){page(`<div class="col">${head('How to play')}<div class="card" style="display:grid;gap:12px"><p>You get <b>seven prompts</b> and <b>25 seconds</b> for each. Any correct answer counts, but the rarer it is, the more it scores. Every point takes you ten metres down, so a perfect dive reaches 7,000 m.</p>${TIERS.map((T,i)=>`<div class="tier"><div>${art(i)}</div><div><b class="t${i}">${T.n}</b><div class="soft">${T.d}</div></div><div class="pts t${i}">${T.p}</div></div>`).join('')}</div>
- <div class="card" style="display:grid;gap:10px"><h3>Good to know</h3><p><b>Wrong answers are free.</b> You can keep trying until the clock runs out. Small typos are fixed for you.</p><p><b>Sonar</b> works once a dive. It outlines a Deep Cut, and that question then pays half.</p><p><b>Turned down unfairly?</b> Open the question on the results page and accept your answer. It scores 30, and I remember it.</p><p><b>Rarity is my estimate.</b> With no server there are no live player counts, so tiers come from how well known each answer is.</p><p><b>Puffer party:</b> answer to pass the fish. Repeats are refused. If it pops on your turn you lose a life, and rare answers fill the bar that earns one back.</p></div></div>`,{sub:false,depth:600})}
+ <div class="card" style="display:grid;gap:10px"><h3>Good to know</h3><p><b>Wrong answers are free.</b> You can keep trying until the clock runs out. Typos still count, even a few letters off. If a typo could be two answers, you get the better known one.</p><p><b>Any language.</b> Names in Filipino, Cebuano, Spanish, French and other languages work for most lists.</p><p><b>Being cheeky?</b> “Air” is technically in a pencil case. It counts, for 5 points.</p><p><b>Sonar</b> works once a dive. It outlines a Deep Cut, and that question then pays half.</p><p><b>Turned down unfairly?</b> Open the question on the results page and accept your answer. It scores 30, and I remember it.</p><p><b>How rarity works.</b> For most lists it comes from what people in each country really read about on Wikipedia. The Philippines counts most, then the answer’s home country. For everyday things, such as a pencil case, it is my estimate.</p><p><b>Puffer party:</b> answer to pass the fish. Repeats are refused. If it pops on your turn you lose a life, and rare answers fill the bar that earns one back.</p></div></div>`,{sub:false,depth:600})}
 function settings(){page(`<div class="col">${head('Settings')}<button class="go" data-a="how">How to play</button><div class="card"><div class="opt"><label for="s1">Sound</label><select id="s1" data-s="sound">${opts([['true','On'],['false','Off']],S.set.sound)}</select></div><div class="opt"><label for="s2">Unlimited and pack timer</label><select id="s2" data-s="time">${opts(TIMES,S.set.time)}</select></div><div class="opt"><label for="s3">Colors</label><select id="s3" data-s="look">${opts([['reef','Reef: deep blue and gold'],['sand','Sand: warm taupe and lime']],S.set.look||'reef')}</select></div></div>
+ ${window.TOOLS?TOOLS.switches():''}
  <div class="card" style="display:grid;gap:10px"><h3>Move your progress</h3><p class="soft">Each device keeps its own scores. Copy the backup here, then paste it on the other one. Pasting replaces what is there.</p><button data-a="backup">Copy backup</button><label for="bk" class="soft">Paste a backup</label><textarea id="bk" rows="3" autocomplete="off"></textarea><button data-a="restore">Replace this device’s progress</button><div class="msg" id="bm"></div></div>
  <div class="card" style="display:grid;gap:10px"><h3>Start over</h3><button class="quiet" data-a="wipe">Erase all progress</button></div></div>`,{sub:false,depth:1200})}
 
@@ -402,8 +429,8 @@ function turn(grace=0){
 }
 function draw(){$('#ds').innerHTML=P.pl.map((p,i)=>`<div class="diver ${i===P.t?'turn':''} ${p.l<1?'out':''}"><b>${esc(p.n)}</b><span class="hearts" aria-label="${p.l} lives">${p.l>0?'♥'.repeat(p.l):'Out'}</span><div class="xp"><i style="width:${Math.min(100,p.x/P.life*100)}%"></i></div></div>`).join('')}
 function hit(p,c){
- P.used.add(c.id);const pts=TIERS[c.t].p;p.x+=pts;let up='';if(p.x>=P.life){p.x-=P.life;if(p.l<P.mx){p.l++;up=' Extra life!'}}
- say(`${p.n}: ${c.own?c.n:title(c.n)}, ${TIERS[c.t].n} +${pts}.${up}`);beep(380+pts*4,.14,'triangle',.12);if(p.h)$('#in').value='';step();turn();
+ P.used.add(c.id);const pts=c.wit?WIT:TIERS[c.t].p;p.x+=pts;let up='';if(p.x>=P.life){p.x-=P.life;if(p.l<P.mx){p.l++;up=' Extra life!'}}
+ say(`${p.n}: ${c.own?c.n:title(c.n)}, ${c.wit?'Technically true':TIERS[c.t].n} +${pts}.${up}`);beep(380+pts*4,.14,'triangle',.12);if(p.h)$('#in').value='';step();turn();
 }
 const step=()=>{do P.t=(P.t+1)%P.pl.length;while(P.pl[P.t].l<1)};
 function loop(){
