@@ -156,7 +156,7 @@ function mark(ok,ans,late){
  const say=ok?['','Correct','Two in a row','Three in a row','Four in a row',`${Q.run} in a row`][Math.min(5,Q.run)]:late?'Out of time':ans?'Not quite':'Now you know';
  $('#bd').innerHTML=`<div class="card verdict ${ok?'t'+tier:'no'}" id="vd"><h3>${say}</h3><div class="soft">${esc(q.q.split('\n')[0])}</div>${!ok&&ans?`<div>You said <span class="no">${esc(ans)}</span></div>`:''}<div>${ok?'':'Answer: '}<span class="yes shown">${esc(shown(q))}</span></div>${q.w?`<div class="why">${esc(q.w)}</div>`:''}${back?'<div class="soft">This one comes back soon.</div>':''}
  <div class="row">${!ok&&q.s&&ans?'<button class="quiet" data-a="sfix">Count mine as right</button>':''}<button class="go" id="nx" data-a="snext">${Q.i>=Q.list.length?'See results':'Next'}</button></div></div>`;
- X.ui.scrollTop=0;if(ok&&tier>=4)burst($('#bd'),['#ffd166','#4de3ff','#b49aff','#fff'],26);$('#nx').focus({preventScroll:true});live(`${say}. ${shown(q)}`);
+ X.ui.scrollTop=0;if(ok&&tier>=4)burst($('#bd'),[5,4,3].map(i=>X.TC[i]).concat('#fff'),26);$('#nx').focus({preventScroll:true});live(`${say}. ${shown(q)}`);
 }
 function fix(){const l=Q.log.at(-1),q=Q.list[Q.i-1];if(l.ok)return;l.ok=true;if(!q.again){const b=boxes(packOf(Q.p)),o=JSON.parse(Q.prev);if(o)b[q.id]=o;else delete b[q.id];score(q,true)}const j=Q.list.findIndex((x,i)=>i>=Q.i&&x.id===q.id&&x.again);if(j>0)Q.list.splice(j,1);Q.m=Math.min(7000,Q.m+Q.step);Q.run=1;keep();next()}
 const next=()=>{if(Q&&Q.state==='shown'){beep(420,.08,'triangle',.08);const d=$('#dep');if(d){ask()}else play()}};

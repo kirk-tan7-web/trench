@@ -121,10 +121,10 @@ const chime=t=>[0,1,2,3,4,5].slice(0,t+1).forEach((_,i)=>setTimeout(()=>beep(330
 
 // ---------- pictures ----------
 const DEEP=window.DEEP;
-const TC=['#aab2b8','#ab9dff','#67a2fd','#32f3e2','#ffb662','#ffe48a'];
+const css=k=>getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim(),TC=[0,1,2,3,4,5].map(i=>css('t'+i));document.querySelector('meta[name=theme-color]').content=document.documentElement.dataset.look==='reef'?'#0c2742':'#5d534d';
 const spr=k=>{const u=DEEP&&DEEP.icon(k);return u?`<img class="s3" src="${u}" alt="" style="--dl:-${(Math.random()*6).toFixed(1)}s">`:`<svg class="dot" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="13" fill="none" stroke="${TC[k[1]]&&k[0]==='t'?TC[k[1]]:TC[3]}" stroke-width="3"/></svg>`},art=t=>spr('t'+t);
 const ICON={gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M5.6 18.4l1.9-1.9M16.5 7.5l1.9-1.9"/>',inf:'<path d="M12 12c-2-2.7-3.6-4-5.4-4a4 4 0 0 0 0 8c1.800 0 3.400-1.300 5.400-4s3.600-4 5.400-4a4 4 0 0 1 0 8c-1.800 0-3.400-1.300-5.400-4z"/>',grid:'<rect x="4" y="4" width="6.500" height="6.500" rx="2"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="2"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="2"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="2"/>',party:'<circle cx="12" cy="12" r="5"/><path d="M12 7V3.500M12 20.500V17M7 12H3.500M20.500 12H17M8.500 8.500 6 6M18 18l-2.500-2.500M8.500 15.500 6 18M18 6l-2.500 2.500"/>',cup:'<path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4.500c0 3 1.300 4.500 3.700 4.700M16 6h3.500c0 3-1.300 4.500-3.700 4.700M12 14v3.500M8.500 20h7"/>',more:'<circle cx="5.500" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18.500" cy="12" r="1"/>',clock:'<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>',book:'<path d="M12 6.500C10 5 7.500 4.500 4 4.500v13c3.500 0 6 .5 8 2 2-1.500 4.500-2 8-2v-13c-3.500 0-6 .5-8 2zM12 6.500v13"/>',cal:'<rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>',link:'<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>',chart:'<path d="M5 19V11M12 19V5M19 19v-5"/>',help:'<circle cx="12" cy="12" r="8"/><path d="M9.800 9.700a2.300 2.300 0 1 1 3.300 2.100c-.8.400-1.100.9-1.100 1.700M12 16.300v.1"/>',go:'<path d="m9 5 7 7-7 7"/>',wave:'<path d="M3 9c2 0 2.500 1.500 4.500 1.500S10 9 12 9s2.500 1.500 4.500 1.500S19 9 21 9M3 15c2 0 2.500 1.500 4.500 1.500S10 15 12 15s2.500 1.500 4.500 1.500S19 15 21 15"/>'};
-const ico=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+const ico=k=>`<svg class="i${['go','wave','link','chart','more'].includes(k)?'':' d'}" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const LOGO='<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 5h9l4 9 4-9h9l-6.500 14.500h-13z"/><path d="M11.500 22h9L16 29z"/></svg>';
 const mtr=n=>`${fmt(n)}<small>m</small>`;
 const rig=$('#rig');document.body.classList.toggle('deep',!!DEEP);
@@ -205,10 +205,10 @@ function home(){
  <div class="hero" id="hero"><span class="pin" id="p0">${d||mine?`Today ${fmt(depthToday())} m`:'You are here'}</span><span class="pin" id="p1">${best?`Your best ${fmt(best)} m`:'Perfect dive 7,000 m'}</span></div>
  <div>${d?`<button class="go big" data-a="day" data-v="${n}">See today’s answers</button>`:`<button class="go big" data-a="daily">${mine?`Resume at ${r.i+1}`:'Start the daily dive'}</button>`}${r&&r.mode!=='daily'?`<button class="ghost" data-a="resume" style="width:100%">Resume ${esc(r.title)} (question ${r.i+1})</button>`:''}</div>
  <div class="two"><button class="pan" data-a="focus"><span>Focus</span>${ico('clock')}<span class="num">${sum}<em>min</em><small>this week</small></span><span class="mini">${wk.map((m,i)=>`<i class="${m?'f':''} ${i===6?'n':''}" style="height:${Math.max(8,m/mx*44)}px"></i>`).join('')}</span></button>
- <button class="pan" data-a="study"><span>Study</span>${ico('book')}<span class="num">${q?`${pc}%<small>last quiz</small>`:'10<small>Math drills</small>'}</span><svg class="arc" viewBox="0 0 64 40" aria-hidden="true"><path d="M7 37a25 25 0 0 1 50 0" stroke="#4a4e52"/><path d="M7 37a25 25 0 0 1 50 0" stroke="#32f3e2" pathLength="100" style="stroke-dasharray:none" mask="url(#am)" stroke-dashoffset="0"/><defs><mask id="am" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="40"><path d="M7 37a25 25 0 0 1 50 0" stroke="#fff" style="stroke-dasharray:${(pc*.785).toFixed(1)} 200"/></mask></defs></svg></button></div>
+ <button class="pan" data-a="study"><span>Study</span>${ico('book')}<span class="num">${q?`${pc}%<small>last quiz</small>`:'10<small>Math drills</small>'}</span><svg class="arc" viewBox="0 0 64 40" aria-hidden="true"><path d="M7 37a25 25 0 0 1 50 0" stroke="var(--mute)"/><path d="M7 37a25 25 0 0 1 50 0" stroke="var(--ac)" pathLength="100" style="stroke-dasharray:none" mask="url(#am)" stroke-dashoffset="0"/><defs><mask id="am" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="40"><path d="M7 37a25 25 0 0 1 50 0" stroke="#fff" style="stroke-dasharray:${(pc*.785).toFixed(1)} 200"/></mask></defs></svg></button></div>
  <nav class="nav" aria-label="More ways to play">${[['unlimited','Unlimited','inf'],['packs','Packs','grid'],['party','Party','party'],['league','League','cup'],['more','More','more']].map(([a,b,k])=>`<button data-a="${a}">${ico(k)}${b}</button>`).join('')}</nav></div>`,{focus:false,sky:true});
 }
-function more(){page(`<div class="col">${head('More')}<div class="more">${[['archive','cal','Archive','Play any day you missed'],['challenge','link','Challenge a friend','One code, the same seven questions'],['mine','chart','My dives','Streaks, buddies and rare finds'],['how','help','How to play','Rules and rarity tiers'],['settings','gear','Settings','Sound, timer and backup']].map(([a,k,b,c])=>`<button data-a="${a}">${ico(k)}<span>${b}<small>${c}</small></span>${ico('go')}</button>`).join('')}</div></div>`,{sub:false,depth:600})}
+function more(){page(`<div class="col">${head('More')}<div class="more">${[['archive','cal','Archive','Play any day you missed'],['challenge','link','Challenge a friend','One code, the same seven questions'],['mine','chart','My dives','Streaks, buddies and rare finds'],['how','help','How to play','Rules and rarity tiers'],['settings','gear','Settings','Colors, sound, timer and backup']].map(([a,k,b,c])=>`<button data-a="${a}">${ico(k)}<span>${b}<small>${c}</small></span>${ico('go')}</button>`).join('')}</div></div>`,{sub:false,depth:600})}
 const streak=()=>{const n=today();return S.last!==''&&(S.last===n||S.last===n-1)?S.streak:0};
 
 // ---------- depth facts ----------
@@ -280,7 +280,7 @@ function land(c){
   if(!c){move('sad');beep(200,.4,'sine',.1,90);return}
   chime(c.t);move(['sad','dart','dart','jet','punch','loop'][c.t]);
   if(DEEP)DEEP.hit(c.t);if(c.t>=2)fx(rig,c.t>=3?'shake':'jolt');
-  if(c.t>=4)burst(st,gold?['#ffe48a','#fff6d8','#ffb662']:['#ffb662','#32f3e2','#fff'],gold?34:16);
+  if(c.t>=4)burst(st,gold?[TC[5],'#fff6e4',TC[4]]:[TC[4],css('ac'),'#fff'],gold?34:16);
   if(gold){beep(70,.6,'sawtooth',.14,30);0}
  };
  const D=c&&!calm?DUR[c.t]*1000:900;if(c){drop(deep(),c.t);st.style.setProperty('--d',D+'ms');crank($('#dep'),total()*10,D);beep(520,D/1000,'sine',.09,Math.max(60,420-c.t*70));
@@ -361,7 +361,7 @@ function mine(){
 }
 function how(){page(`<div class="col">${head('How to play')}<div class="card" style="display:grid;gap:12px"><p>You get <b>seven prompts</b> and <b>25 seconds</b> for each. Any correct answer counts, but the rarer it is, the more it scores. Every point takes you ten metres down, so a perfect dive reaches 7,000 m.</p>${TIERS.map((T,i)=>`<div class="tier"><div>${art(i)}</div><div><b class="t${i}">${T.n}</b><div class="soft">${T.d}</div></div><div class="pts t${i}">${T.p}</div></div>`).join('')}</div>
  <div class="card" style="display:grid;gap:10px"><h3>Good to know</h3><p><b>Wrong answers are free.</b> You can keep trying until the clock runs out. Small typos are fixed for you.</p><p><b>Sonar</b> works once a dive. It outlines a Deep Cut, and that question then pays half.</p><p><b>Turned down unfairly?</b> Open the question on the results page and accept your answer. It scores 30, and I remember it.</p><p><b>Rarity is my estimate.</b> With no server there are no live player counts, so tiers come from how well known each answer is.</p><p><b>Puffer party:</b> answer to pass the fish. Repeats are refused. If it pops on your turn you lose a life, and rare answers fill the bar that earns one back.</p></div></div>`,{sub:false,depth:600})}
-function settings(){page(`<div class="col">${head('Settings')}<button class="go" data-a="how">How to play</button><div class="card"><div class="opt"><label for="s1">Sound</label><select id="s1" data-s="sound">${opts([['true','On'],['false','Off']],S.set.sound)}</select></div><div class="opt"><label for="s2">Unlimited and pack timer</label><select id="s2" data-s="time">${opts(TIMES,S.set.time)}</select></div></div>
+function settings(){page(`<div class="col">${head('Settings')}<button class="go" data-a="how">How to play</button><div class="card"><div class="opt"><label for="s1">Sound</label><select id="s1" data-s="sound">${opts([['true','On'],['false','Off']],S.set.sound)}</select></div><div class="opt"><label for="s2">Unlimited and pack timer</label><select id="s2" data-s="time">${opts(TIMES,S.set.time)}</select></div><div class="opt"><label for="s3">Colors</label><select id="s3" data-s="look">${opts([['reef','Reef: deep blue and gold'],['sand','Sand: warm taupe and lime']],S.set.look||'reef')}</select></div></div>
  <div class="card" style="display:grid;gap:10px"><h3>Move your progress</h3><p class="soft">Each device keeps its own scores. Copy the backup here, then paste it on the other one. Pasting replaces what is there.</p><button data-a="backup">Copy backup</button><label for="bk" class="soft">Paste a backup</label><textarea id="bk" rows="3" autocomplete="off"></textarea><button data-a="restore">Replace this device’s progress</button><div class="msg" id="bm"></div></div>
  <div class="card" style="display:grid;gap:10px"><h3>Start over</h3><button class="quiet" data-a="wipe">Erase all progress</button></div></div>`,{sub:false,depth:1200})}
 
@@ -408,7 +408,7 @@ function loop(){
   const ts=[...new Set(L.map(e=>e.t))];let r=Math.random()*ts.reduce((a,t)=>a+w[t],0),t=ts[0];for(const x of ts){r-=w[x];if(r<=0){t=x;break}}hit(p,pick(L.filter(e=>e.t===t)))}
 }
 function pop(){
- P.pause=true;const p=P.pl[P.t];p.l--;beep(120,.5,'sawtooth',.2,40);say(`Pop! ${p.n} ${p.l>0?'loses a life':'is out'}.`,1);if(p.l<1)P.out.unshift(P.t);if(DEEP)DEEP.pop();$('#pf').firstChild.style.opacity=0;$('#pf').style.position='relative';burst($('#pf'),['#ffb662','#8b949b','#fff3d6'],34);fx(rig,'shake');$('#edge').className='';draw();$('#in').value='';
+ P.pause=true;const p=P.pl[P.t];p.l--;beep(120,.5,'sawtooth',.2,40);say(`Pop! ${p.n} ${p.l>0?'loses a life':'is out'}.`,1);if(p.l<1)P.out.unshift(P.t);if(DEEP)DEEP.pop();$('#pf').firstChild.style.opacity=0;$('#pf').style.position='relative';burst($('#pf'),[TC[4],TC[0],'#fff3d6'],34);fx(rig,'shake');$('#edge').className='';draw();$('#in').value='';
  const me=P;setTimeout(()=>{if(P!==me)return;$('#pf').firstChild.style.opacity=1;const alive=P.pl.filter(x=>x.l>0);if(alive.length<2)return partyEnd(alive[0]);step();roundUp()},2200);
 }
 function partyEnd(w){
@@ -430,12 +430,12 @@ const A={next(){if(G.state!=='shown')return;next();const f=$('#in');if(f)f.focus
 ui.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const run=S.run;
  if(['ugo','again','cgo','pack','day'].includes(b.dataset.a)&&run&&run.i>0&&run.mode!=='daily'&&run.pack!==b.dataset.v&&!b.dataset.sure&&!(b.dataset.a==='day'&&S.daily[b.dataset.v])){b.dataset.sure=1;b.insertAdjacentHTML('beforeend','<small style="display:block;font-size:14px">Ends your paused dive. Tap again.</small>');return}
  A[b.dataset.a](b.dataset.v,b)});
-const setter=e=>{const k=e.target.dataset.s;if(!k)return;const v=e.target.value;S.set[k]=k==='sound'?v==='true':v;save()};
+const setter=e=>{const k=e.target.dataset.s;if(!k)return;const v=e.target.value;S.set[k]=k==='sound'?v==='true':v;save();if(k==='look')location.reload()};
 ui.addEventListener('change',setter);ui.addEventListener('input',setter);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!G&&!P&&ui.querySelector('[data-a=daily],[data-a=day]')&&ui.querySelector('h1'))home()});
 window.claude?.hot?.snapshot?.(()=>({}));
 if('serviceWorker' in navigator&&isSecureContext&&location.protocol.startsWith('http')&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 home();requestAnimationFrame(frame);
 window.TRENCH={check,board,daily,seeded,packQs,dayNo,get S(){return S},get G(){return G},get P(){return P},
- X:{A,factAt,zoneAt,ui,rig,page,head,opts,esc,fmt,norm,dist,pick,shuf,fx,burst,beep,chime,move,crank,drop,stop,copy,save,home,live,calm,DEEP,spr,ico,mtr,DUR,goTo:v=>{goal=v},rng,today:()=>today(),nice,setTick:f=>{tick=setInterval(f,80);f()}}};
+ X:{A,TC,factAt,zoneAt,ui,rig,page,head,opts,esc,fmt,norm,dist,pick,shuf,fx,burst,beep,chime,move,crank,drop,stop,copy,save,home,live,calm,DEEP,spr,ico,mtr,DUR,goTo:v=>{goal=v},rng,today:()=>today(),nice,setTick:f=>{tick=setInterval(f,80);f()}}};
 }
