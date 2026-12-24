@@ -26,16 +26,20 @@ function clean(o){                              // keep only what a pack may hol
   seen.add(e.q);q.push(e)}
  if(!q.length)return null;const id=text(o.id,24).replace(/[^\w-]/g,'');return{id:id&&id!=='math'&&!(id in {})?id:'p'+hash(q[0].q+q.length),n:text(o.n,60)||'Study pack',q}
 }
-const pipe=async(b,s)=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(s)).arrayBuffer());
+// stops as soon as the result is bigger than any real pack, so a tiny code can't unfold into something that hangs the phone
+const MAX=1.5e6;
+const pipe=async(b,s)=>{const r=new Blob([b]).stream().pipeThrough(s).getReader(),L=[];let n=0;for(;;){const {done,value}=await r.read();if(done)break;n+=value.length;if(n>MAX){r.cancel().catch(()=>{});throw Error('too big')}L.push(value)}const o=new Uint8Array(n);let i=0;for(const x of L){o.set(x,i);i+=x.length}return o};
 const b64=u=>{let s='';u.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function encode(p){const j=new TextEncoder().encode(JSON.stringify({id:p.id,n:p.n,q:p.q}));try{return'TRENCHPACK1:'+b64(await pipe(j,new CompressionStream('deflate-raw')))}catch(e){return'TRENCHPACK0:'+b64(j)}}
-async function decode(t){const m=String(t).replace(/\s+/g,'').match(/TRENCHPACK([01]):([\w+/=-]+)/);if(!m)return null;try{let u=un64(m[2]);if(m[1]==='1')u=await pipe(u,new DecompressionStream('deflate-raw'));return u.length>3e6?null:clean(JSON.parse(new TextDecoder().decode(u)))}catch(e){return null}}
+async function decode(t){if(String(t).length>4e6)return null;const m=String(t).replace(/\s+/g,'').match(/TRENCHPACK([01]):([\w+/=-]+)/);if(!m)return null;try{let u=un64(m[2]);if(m[1]==='1')u=await pipe(u,new DecompressionStream('deflate-raw'));return u.length>MAX?null:clean(JSON.parse(new TextDecoder().decode(u)))}catch(e){return null}}
 // a pasted pack: a code, or the JSON an AI chat wrote, with or without text around it
-async function read(t){t=String(t);if(/TRENCHPACK[01]:/.test(t))return decode(t);
+async function read(t){t=String(t);if(t.length>4e6)return null;if(/TRENCHPACK[01]:/.test(t))return decode(t);
  const tries=[t,t.replace(/[“”]/g,'"').replace(/\u00a0/g,' ')];for(const x of tries)for(const [a,b] of [['{','}'],['[',']']]){const i=x.indexOf(a),j=x.lastIndexOf(b);if(i<0||j<i)continue;try{const o=JSON.parse(x.slice(i,j+1).replace(/,(\s*[}\]])/g,'$1')),p=clean(Array.isArray(o)?{q:o}:o);if(p)return p}catch(e){}}
  return null}
-const add=p=>{St().packs[p.id]=p;save();if(window.TRENCH_MAKER)TRENCH_MAKER.saved(p)};
+// a shared pack never replaces a different one of yours that has the same id
+const adopt=p=>{const o=St().packs[p.id];return o&&JSON.stringify(o.q)!==JSON.stringify(p.q)?{...p,id:'p'+hash(JSON.stringify(p.q))}:p};
+const add=p=>{const old=St().packs[p.id];St().packs[p.id]=p;if(!save()){old?St().packs[p.id]=old:delete St().packs[p.id];save();live('This device is out of space for packs.');return false}if(window.TRENCH_MAKER)TRENCH_MAKER.saved(p)};
 const site=()=>/claude|^$/.test(location.hostname)?window.TRENCH_SITE||'':location.origin+location.pathname;
 
 // ---------- screens ----------
@@ -47,7 +51,7 @@ function study(){
  <div id="mk"></div>
  <form class="card" id="im" style="display:grid;gap:10px"><h3>Add a pack</h3><label for="pc" class="soft">Paste a pack code from a friend, or the reply from your AI chat. It is saved on this device and works offline.</label><textarea id="pc" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button>Add pack</button><div class="msg" id="pm" role="status"></div></form>
  <div class="card"><div class="opt"><label for="st">Time for each question</label><select id="st" data-s="stime">${opts(TIMES,TRENCH.S.set.stime)}</select></div></div></div>`,{sub:false,depth:700+Math.min(4500,mastery(MATH)*4500)});
- $('#im').onsubmit=async e=>{e.preventDefault();const p=await read($('#pc').value),m=$('#pm');if(!m)return;if(!p){m.className='msg bad';m.textContent='I can’t read that. Copy the whole code or the whole reply and try again.';return}add(p);pack(p.id)};
+ $('#im').onsubmit=async e=>{e.preventDefault();const p=await read($('#pc').value),m=$('#pm');if(!m)return;if(!p){m.className='msg bad';m.textContent='I can’t read that. Copy the whole code or the whole reply and try again.';return}const n=adopt(p);add(n);pack(n.id)};
  const mk=$('#mk');mk.className='card';mk.innerHTML=`<button class="go big" data-a="${window.TRENCH_MAKER?'make':'create'}">Make a pack</button><p class="soft" style="margin-top:12px">${window.TRENCH_MAKER?'From Canvas lessons, slides, photos or notes.':'From your slides with any AI chat, or by hand.'}</p>`;if(window.TRENCH_MAKER)mk.after($('#im'));
 }
 function byTopic(p){const b=boxes(p),T={};for(const i of ids(p)){const k=topicOf(p,i),t=T[k]=T[k]||{k,m:0,n:0,a:0,o:0};t.n++;if(b[i]){t.m+=Math.min(4,b[i].b);t.a+=b[i].n;t.o+=b[i].o}}return Object.values(T).map(t=>({...t,m:t.m/(t.n*4),r:t.a?t.o/t.a:null})).sort((x,y)=>(x.r??2)-(y.r??2))}
@@ -180,8 +184,8 @@ Object.assign(A,{study,create:()=>create(),sedit:v=>edit(v),seq:v=>{edit(did(),+
  sdel(v,b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}if(window.TRENCH_MAKER)TRENCH_MAKER.removed(v);delete St().packs[v];delete St().box[v];if(St().run&&St().run.p===v)St().run=null;if(did()===v)St().draft=null;save();study()}});
 addEventListener('keydown',e=>{if(!Q||e.metaKey||e.ctrlKey||e.altKey||Q.state!=='ask'||!Q.list[Q.i]?.c||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;const k='abcdef'.indexOf(e.key.toLowerCase()),n=k>=0?k:+e.key-1;const b=document.querySelector(`[data-a=spick][data-v="${n}"]`);if(b)b.click()});
 // a link that carries a pack: show it, and add it only when asked
-async function linked(){if(location.hash.startsWith('#round=')){const h=location.hash.slice(7);history.replaceState(null,'',location.pathname+location.search);return TRENCH_LEAGUE.take(h)}if(!location.hash.startsWith('#pack='))return;const p=await decode(location.hash.slice(6));history.replaceState(null,'',location.pathname+location.search);if(!p)return;
+async function linked(){if(location.hash.startsWith('#round=')){const h=location.hash.slice(7);history.replaceState(null,'',location.pathname+location.search);return TRENCH_LEAGUE.take(h)}if(!location.hash.startsWith('#pack='))return;let p=await decode(location.hash.slice(6));history.replaceState(null,'',location.pathname+location.search);if(!p)return;p=adopt(p);
  page(`<div class="col">${head('Study pack','Someone shared this with you.')}<div class="card" style="display:grid;gap:12px"><h3>${esc(p.n)}</h3><p class="soft">${p.q.length} questions: ${esc([...new Set(p.q.map(q=>q.k))].slice(0,8).join(', '))}</p><button class="go big" id="ap">Add and study</button><p class="soft">It is saved in this browser. For the Home Screen app, use the pack code instead.</p></div></div>`,{depth:900,sub:false});$('#ap').onclick=()=>{add(p);pack(p.id)}}
-addEventListener('hashchange',linked);setTimeout(linked);
+addEventListener('hashchange',linked);addEventListener('DOMContentLoaded',()=>setTimeout(linked));
 TRENCH.study={start:go,league,pipe,b64,un64,hash,site,packOf,mastery,clean,encode,decode,read,PROMPT,add,right,pack,deal,get Q(){return Q},MATH};
 }

@@ -33,9 +33,16 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const KEY='trench-v1';
 const fresh=()=>({daily:{},streak:0,best:0,last:'',tiers:[0,0,0,0,0,0],dives:0,pts:0,qs:0,top:0,finds:[],packs:{},seen:{},learned:{},run:null,rating:1000,buddy:0,study:{packs:{},box:{},run:null,log:[]},focus:{run:null,log:[],found:{}},league:{name:'',rounds:{}},set:{stime:'90',sound:true,time:25,names:'',bots:3,lives:2,max:3,turn:8,life:600,topic:'all',len:'7'}});
 let S=fresh();
-const merge=o=>{const f=fresh();const out=Object.assign(f,o);out.set=Object.assign(fresh().set,o.set);return out};
+// Saved progress can come from a pasted backup, so nothing in it is trusted. Free text is allowed only in fields the pages escape;
+// everything else must be a number, a yes/no or a plain id, and every part must have the shape a fresh start has.
+const TEXTY=new Set('n q w k a s c y p names name by tries finds learned topics task title'.split(' '));
+const scrub=(v,key,d=0)=>{if(v===null||typeof v==='boolean')return v;if(typeof v==='number')return isFinite(v)?v:0;if(typeof v==='string')return TEXTY.has(key)?v.slice(0,2000):/^[\w:.,' -]{0,60}$/.test(v)?v:'';if(typeof v!=='object'||d>9)return null;if(Array.isArray(v))return v.slice(0,5000).map(x=>scrub(x,key,d+1));const o={};for(const k of Object.keys(v))if(!(k in {})&&k!=='__proto__')o[k]=scrub(v[k],key==='learned'||key==='finds'?key:k,d+1);return o};
+const same=(a,b)=>a!==undefined&&(b===null||(a!==null&&typeof a===typeof b&&Array.isArray(a)===Array.isArray(b)));
+const merge=o=>{o=scrub(o,'');const f=fresh();for(const k in f){const v=o[k];if(k==='last'){if(v!=null)f.last=v;continue}if(typeof f[k]==='number'){f[k]=typeof v==='number'?v:f[k];continue}if(!same(v,f[k]))continue;
+ if(['set','study','focus','league'].includes(k)){const g=f[k];for(const j in v)if(!(j in g)||same(v[j],g[j]))g[j]=v[j]}else f[k]=v}
+ f.tiers=[0,1,2,3,4,5].map(i=>+f.tiers[i]||0);for(const p of Object.values(f.study.packs))if(!p||!Array.isArray(p.q))f.study.packs={};return f};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.daily)S=merge(o)}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}};
 
 // ---------- random ----------
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -425,7 +432,7 @@ const A={next(){if(G.state!=='shown')return;next();const f=$('#in');if(f)f.focus
  buddy(v){S.buddy=+v;save();const y=ui.scrollTop;mine();ui.scrollTop=y},
  copy:(v,b)=>copy(shareText(),b),teach:(v,b)=>teach(+b.dataset.x,v),
  backup:(v,b)=>{const j=new TextEncoder().encode(JSON.stringify(S));let s='';j.forEach(c=>s+=String.fromCharCode(c));copy('TRENCH1:'+btoa(s),b)},
- restore(){const m=$('#bm');try{const t=$('#bk').value.trim();if(!t.startsWith('TRENCH1:'))throw 0;const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.slice(8)),c=>c.charCodeAt(0))));if(!o.daily||!Array.isArray(o.tiers))throw 0;S=merge(o);save();m.className='msg';m.textContent='Progress replaced.'}catch(e){m.className='msg bad';m.textContent='That isn’t a complete Trench backup.'}},
+ restore(){const m=$('#bm');try{const t=$('#bk').value.trim();if(!t.startsWith('TRENCH1:')||t.length>6e6)throw 0;const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.slice(8)),c=>c.charCodeAt(0))));if(!o.daily||!Array.isArray(o.tiers))throw 0;S=merge(o);save();m.className='msg';m.textContent='Progress replaced.'}catch(e){m.className='msg bad';m.textContent='That isn’t a complete Trench backup.'}},
  wipe(v,b){if(b.dataset.sure){S=fresh();save();home()}else{b.dataset.sure=1;b.textContent='Tap again to erase everything'}}};
 ui.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const run=S.run;
  if(['ugo','again','cgo','pack','day'].includes(b.dataset.a)&&run&&run.i>0&&run.mode!=='daily'&&run.pack!==b.dataset.v&&!b.dataset.sure&&!(b.dataset.a==='day'&&S.daily[b.dataset.v])){b.dataset.sure=1;b.insertAdjacentHTML('beforeend','<small style="display:block;font-size:14px">Ends your paused dive. Tap again.</small>');return}

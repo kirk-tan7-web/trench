@@ -6,7 +6,7 @@ const X=TRENCH.X,{A,page,head,opts,esc,fmt,save,live,chime,move,copy,DEEP,today}
 const nm=s=>String(s).replace(/[·\n\r|]/g,' ').replace(/\s+/g,' ').trim().slice(0,14),sum=(id,n,s)=>hash(`${id}|${n}|${s}|deep`).slice(-4).padStart(4,'0');
 const line=(id,n,s)=>`TRENCH ${id} · ${n} · ${s} · ${sum(id,n,s)}`;
 async function enc(r){const j=new TextEncoder().encode(JSON.stringify({id:r.id,n:r.n,p:r.p,s:r.s,k:r.k,e:r.e}));try{return'TRENCHROUND1:'+b64(await pipe(j,new CompressionStream('deflate-raw')))}catch(e){return'TRENCHROUND0:'+b64(j)}}
-async function dec(t){const m=String(t).match(/TRENCHROUND([01]):([\w+/=-]+)/);if(!m)return null;try{let u=un64(m[2]);if(m[1]==='1')u=await pipe(u,new DecompressionStream('deflate-raw'));if(u.length>3e6)return null;const o=JSON.parse(new TextDecoder().decode(u)),p=o.p==='math'?'math':clean(o.p);if(!p||!/^[A-Z0-9]{4}$/.test(o.id)||!Number.isInteger(o.s))return null;return{id:o.id,n:String(o.n||'Round').slice(0,60),p,s:o.s,k:String(o.k||'').slice(0,80),e:Number.isInteger(o.e)?o.e:today()+7,sc:{}}}catch(e){return null}}
+async function dec(t){if(String(t).length>4e6)return null;const m=String(t).match(/TRENCHROUND([01]):([\w+/=-]+)/);if(!m)return null;try{let u=un64(m[2]);if(m[1]==='1')u=await pipe(u,new DecompressionStream('deflate-raw'));if(u.length>1.5e6)return null;const o=JSON.parse(new TextDecoder().decode(u)),p=o.p==='math'?'math':clean(o.p);if(!p||!/^[A-Z0-9]{4}$/.test(o.id)||!Number.isInteger(o.s))return null;return{id:o.id,n:String(o.n||'Round').slice(0,60),p,s:o.s,k:String(o.k||'').slice(0,80),e:Number.isInteger(o.e)?Math.max(0,Math.min(today()+60,o.e)):today()+7,sc:{}}}catch(e){return null}}
 // read every score line in a pasted chat
 function scores(t){let n=0,bad=0;for(const m of String(t).matchAll(/TRENCH ([A-Z0-9]{4}) · ([^·\n]{1,14}) · (\d{1,4}) · ([0-9a-z]{4})/g)){const [,id,who,s,c]=m,r=L().rounds[id];if(sum(id,who,s)!==c||+s>1500){bad++;continue}if(!r){bad++;continue}if(!(who in r.sc)){r.sc[who]=+s;n++}}save();return[n,bad]}
 const table=r=>Object.entries(r.sc).sort((a,b)=>b[1]-a[1]);
@@ -25,7 +25,7 @@ function league(){
  $('#lg').onclick=()=>{const k=$('#lk').value,src=k==='math'?null:TRENCH.S.study.packs[k],id=[...Array(4)].map(()=>X.pick([...'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'])).join('');if(L().rounds[id])return;L().rounds[id]={id,n:src?src.n:'Math drills',p:src?JSON.parse(JSON.stringify(src)):'math',s:Math.floor(Math.random()*2e9),k:$('#ls').value.trim(),e:+$('#le').value,sc:{}};save();round(id)};
 }
 const msg=(t,bad)=>{const m=$('#lm');if(m){m.className='msg'+(bad?' bad':'');m.textContent=t}live(t)};
-async function take(t,quiet){const r=await dec(t);if(!r){if(!quiet)X.home();return false}if(!L().rounds[r.id])L().rounds[r.id]=r;save();round(r.id);return true}
+async function take(t,quiet){const r=await dec(t);if(!r){if(!quiet)X.home();return false}if(!L().rounds[r.id]){L().rounds[r.id]=r;if(!save()){delete L().rounds[r.id];save();return false}}round(r.id);return true}
 function round(id){
  const r=L().rounds[id];if(!r)return league();const t=table(r),me=r.me!=null,run=TRENCH.S.study.run,mine=run&&run.p==='r:'+id,end=over(r);
  page(`<div class="col"><div class="on"><button class="ghost" data-a="league">‹ League</button><h2>${esc(r.n)}</h2><p style="margin-top:8px">${r.k?`${esc(r.k)}. `:''}${end?'Closed':'Closes'} ${X.nice(r.e,{weekday:'long',month:'short',day:'numeric'})}.</p></div>
